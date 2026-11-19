@@ -159,3 +159,19 @@ The Dashboard tab displays recorded mute totals by location and origin, current 
 
 ## Automatic mute reconciliation (1.19)
 Unconfirmed or interrupted mute attempts receive read-only state checks, one per eligible minute, sharing the account request interval and rate-limit cooldown. A current confirmed mute after a recorded attempt is credited to the tool, per the configured attribution convention, with inferred-after-attempt metadata retained. The displayed date is the original attempt date without a time. Confirmed unmutes clear active errors and update the local list. Unknown responses preserve uncertainty and retry later rather than asserting success. Complete mute-list syncs can also reconcile these records without extra state requests. Original attempt errors remain available as history.
+
+
+## Queue fairness (1.19.3)
+Account encounters no longer postpone the existing queue alarm. Cached pending accounts receive priority over new location lookups, with oldest-first ordering within each stage. New encounters stay in the persistent queue rather than consuming a request slot ahead of existing work. Per-account diagnostics include pending entries, local exceptions, the next request time, and cooldown state.
+
+
+## Re-check cached account rules (1.20)
+In Rules → Lookup status & cache, each cached-account row has a Re-check rules button. It compares cached location fields to current rules and queues matching accounts for normal processing. Always allowed exceptions and own-account exclusions remain in force; nonmatches remain allowed. The request is scoped to the selected signed-in X account and numeric target ID. It does not refresh location data, bypass cooldowns, change rules, or authorize retries for unrelated accounts. Current mute state is verified by the normal worker before recording success.
+
+
+## Cached accounts needing attention (1.20.1)
+Amber rows identify cached accounts that match the current location rules but lack a confirmed mute for the selected viewer and have no Always allowed exception. Country and Connected via groups show attention counts. Matching queued accounts remain highlighted until their mute is confirmed. Own-account exclusions, missing-location policy, country expansion, mappings and the Connected via toggle are respected. This indicator is read-only and remains visible if automatic muting is switched off.
+
+
+## Performance improvements (1.20.2)
+Identity bursts are batched into one feed scan, unchanged bindings do not rescan, and background X tabs skip periodic feed work. Repeated rendered-user identity searches share per-scan results. Location matching uses indexed names/IDs and cached hierarchy expansion. Cache attention calculations reuse results within a render. Collapsed cache groups create account rows only when expanded or searched. Settings updates are coalesced; hidden tabs defer their expensive refresh until opened. Identical pending queue entries are not rewritten on every encounter. These changes do not clear cached data or alter mute rules.

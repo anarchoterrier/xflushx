@@ -3,7 +3,7 @@ globalThis.pendingAccountRows=function(data,query=''){
  const q=query.trim().replace(/^@/,'').toLowerCase();
  return Object.entries(data).filter(([key])=>key.startsWith('pendingAccount:')).map(([,job])=>{
   const cache=data['accountId:'+job.userId];
-  let status=!cache?'Waiting for first lookup':cache.status==='rate-limited'?'Lookup rate-limited; will retry':cache.status==='known'||cache.status==='missing'?'Location cached; waiting for rule evaluation':'Waiting to process';
+  let status=!cache?'Waiting for first lookup':cache.status==='rate-limited'?'Lookup rate-limited; will retry':cache.status==='known'||cache.status==='missing'?'Location cached; waiting for processing slot':'Waiting to process';
   if(!data.enabled)status+=' · automatic muting off';
   else if(data.rateLimitUntil>Date.now())status+=' · cooldown';
   else if(data.pauseReason)status+=' · queue paused';

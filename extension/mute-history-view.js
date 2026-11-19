@@ -1,5 +1,7 @@
 (() => {
- const expandedGroups=new Set();
+ const expandedGroups=new Set();let renderScheduled=false,renderDirty=false,renderVersion=0;
+ function scheduleRender(){renderDirty=true;if(document.getElementById('mutedPanel')?.hidden||renderScheduled)return;renderScheduled=true;setTimeout(()=>{renderScheduled=false;if(document.getElementById('mutedPanel')?.hidden)return;renderDirty=false;render();},150);}
+ document.addEventListener?.('xflushx-tab-change',()=>{if(renderDirty&&!document.getElementById('mutedPanel')?.hidden)scheduleRender();});
  const get=id=>document.getElementById(id);let syncing=false,selectedViewer='';
  async function act(button,type,user){
   button.disabled=true;
@@ -9,7 +11,7 @@
  }
  const make=(tag,text)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e;};
  async function render(){
-  const data=await chrome.storage.local.get(null),viewers=new Set();const model=createLocationModel();model.configure(data);
+  const ticket=++renderVersion,data=await chrome.storage.local.get(null),viewers=new Set();if(ticket!==renderVersion)return;const model=createLocationModel();model.configure(data);
   for(const key of Object.keys(data)){const m=key.match(/^(?:muteSnapshot|muteImport|muteEnrichment):(\d+)$/)||key.match(/^mute:(\d+):\d+$/);if(m)viewers.add(m[1]);}
   selectedViewer=selectedViewer||data.lastMuteViewer||[...viewers][0]||'';
   const picker=get('muteViewer');picker.replaceChildren();for(const id of viewers)picker.append(new Option('Account ID '+id,id));picker.value=selectedViewer;
@@ -99,6 +101,6 @@
   }catch(e){get('muteSyncStatus').textContent='Sync stopped: '+e.message+' Existing results are retained.';}
   finally{syncing=false;get('syncMutes').disabled=false;}
  };
- chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local'&&Object.keys(changes).some(k=>/^(mute:|muteSnapshot:|muteImport:|muteEnrichment:|allow:|accountId:|lastMuteViewer|pauseReason)/.test(k)))render();});
- render();
+ chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local'&&Object.keys(changes).some(k=>/^(mute:|muteSnapshot:|muteImport:|muteEnrichment:|allow:|accountId:|lastMuteViewer|pauseReason)/.test(k)))scheduleRender();});
+ if(get('mutedPanel')?.hidden)renderDirty=true;else render();
 })();

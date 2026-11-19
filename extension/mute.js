@@ -1,17 +1,20 @@
 (() => {
  const identities=new Map(),encountered=new Map(),queue=[],queued=new Set();let running=false,enabled=false;
+ let scanScheduled=false;
+ function scheduleScan(){if(typeof setTimeout!=='function'){scan();return;}if(scanScheduled)return;scanScheduled=true;setTimeout(()=>{scanScheduled=false;scan();},30);}
  function enqueue(userId){if(!queued.has(userId)){queued.add(userId);queue.push(userId);}}
  window.addEventListener('message',event=>{
   if(event.source!==window||event.origin!==location.origin||event.data?.source!=='xlc-identity-v1')return;
   const {handle,userId}=event.data;
   if(typeof handle!=='string'||!/^[a-zA-Z0-9_]{1,15}$/.test(handle)||typeof userId!=='string'||!/^\d{1,25}$/.test(userId))return;
+  const changed=identities.get(handle.toLowerCase())!==userId;
   identities.set(handle.toLowerCase(),userId);
   // Profile headings are often plain text, without a self-link to observe.
   const profile=location.pathname?.match(/^\/([A-Za-z0-9_]{1,15})(?:\/(?:about|with_replies|media|highlights|articles))?\/?$/)?.[1]?.toLowerCase();
   if(enabled&&profile===handle.toLowerCase()&&!encountered.has(userId)){
    encountered.set(userId,handle.toLowerCase());enqueue(userId);
   }
-  scan();
+  if(changed)scheduleScan();
  });
  const observer=new IntersectionObserver(entries=>{
   for(const entry of entries){if(!entry.isIntersecting)continue;
@@ -23,6 +26,7 @@
  });
  const watched=new WeakMap();
  function scan(){
+  if(document.hidden)return;
   if(!enabled)return;
   for(const link of document.querySelectorAll('[data-testid="User-Name"] a[href], [data-testid="UserName"] a[href], [data-testid="UserCell"] a[href], article a[href], [data-testid="UserAvatar-Container"] a[href]')){
    let url;try{url=new URL(link.href);}catch{continue;}

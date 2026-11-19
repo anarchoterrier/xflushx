@@ -11,6 +11,9 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
  if(sender.url?.split('#')[0]===chrome.runtime.getURL?.('options.html')&&['protect-unmute','remove-protection'].includes(message.type)){
   tail=tail.then(()=>protectUnmute(message)).then(reply,error=>reply({error:error.message}));return true;
  }
+ if(sender.url?.split('#')[0]===chrome.runtime.getURL?.('options.html')&&message.type==='recheck-cached-account'){
+  tail=tail.then(()=>recheckCachedAccount(message)).then(reply,error=>reply({error:error.message}));return true;
+ }
  let origin;try{origin=new URL(sender.url).origin;}catch{return;}
  if(!['https://x.com','https://twitter.com'].includes(origin))return;
  if(['photo-save','photo-bytes'].includes(message.type)){
@@ -101,15 +104,17 @@ async function processEncounter(message,origin){
  if(!settings.enabled||(!missingMatch&&!locationMatch)||!record.userId||record.userId===viewer)return {cached:true,status:record.status};
  const muteKey=`mute:${viewer}:${record.userId}`;
  const previous=(await chrome.storage.local.get(muteKey))[muteKey];
- if(previous?.status==='muted')return {cached:true,status:record.status,mute:'muted'};
- if(previous&&!previous.rateLimited&&!(settings.retryFailedMutesAt>(previous.time||0)))return {cached:true,status:record.status,mute:previous.status,error:previous.error||'Earlier mute attempt interrupted. Resume the queue to retry.'};
+ const queued=(await chrome.storage.local.get('pendingAccount:'+viewer+':'+record.userId))['pendingAccount:'+viewer+':'+record.userId];
+ const recheck=queued?.recheckAt>(previous?.time||0);
+ if(previous?.status==='muted'&&!recheck)return {cached:true,status:record.status,mute:'muted'};
+ if(previous&&!recheck&&!previous.rateLimited&&!(settings.retryFailedMutesAt>(previous.time||0)))return {cached:true,status:record.status,mute:previous.status,error:previous.error||'Earlier mute attempt interrupted. Resume the queue to retry.'};
  if(settings.pauseReason)return {paused:settings.pauseReason};
  if(Date.now()<settings.nextRequestAt)return {retryAfter:settings.nextRequestAt-Date.now()};
  const current=await readSession(origin);
  if(current.viewer!==viewer||current.csrf!==csrf)return {retryAfter:2000};
  const result={handle:name,label:record.label,status:'interrupted',time:Date.now(),connectedVia:record.connectedVia||'',matchedField:locationMatch?.field||(missingMatch?'Account based in':''),matchedRule:locationMatch?.rule||(missingMatch?'No location returned':'')};
  await chrome.storage.local.set({[muteKey]:result,nextRequestAt:Date.now()+30000});
- try{const response=await X_API.mute(origin,record.userId,csrf);result.status='muted';result.source=response.source==='legacy'&&previous?'tool':response.source;if(response.source==='legacy'&&previous){result.attribution='inferred-after-attempt';result.time=previous.time||result.time;}result.verification=response.verification||(previous?'existing-state-after-prior-attempt':'existing-state');}
+ try{const response=await X_API.mute(origin,record.userId,csrf);result.status='muted';result.source=response.source==='legacy'&&previous?'tool':response.source;if(response.source==='legacy'&&previous){result.attribution='inferred-after-attempt';result.time=previous.time||result.time;}result.verification=response.verification||(previous?'existing-state-after-prior-attempt':'existing-state');if(response.source==='legacy'&&previous?.status==='muted'){Object.assign(result,previous,{stateCheckedAt:Date.now()});delete result.error;}}
  catch(error){result.status='failed';result.rateLimited=error.rateLimited===true;result.error=error.message;if(error.pause)await chrome.storage.local.set({pauseReason:error.message});}
  await chrome.storage.local.set({[muteKey]:result});
  if(record.status==='rate-limited'||result.rateLimited)return {paused:'X returned HTTP 429'};
@@ -193,32 +198,63 @@ async function protectUnmute(message){
 }
 
 // Persist pending work independently of lookup results and the visible tab.
-async function queuedEncounter(message,origin){
+async function queuedEncounter(message,origin,fromDrain=false){
  const {viewer}=await readSession(origin),{userId,handle}=message;
  if(!/^\d{1,25}$/.test(userId||'')||typeof userId!=='string'||!/^[A-Za-z0-9_]{1,15}$/.test(handle||'')||!viewer)return {skipped:true};
  if(!(await chrome.storage.local.get({enabled:false})).enabled)return {disabled:true};
  const key='pendingAccount:'+viewer+':'+userId;
- await chrome.storage.local.set({[key]:{viewer,userId,handle,origin}});
- await chrome.alarms?.create('xflushx-account-queue',{periodInMinutes:0.5});
+ const before=await chrome.storage.local.get(null);
+ const existing=before[key];
+ if(!existing||existing.handle!==handle||existing.origin!==origin)await chrome.storage.local.set({[key]:{...existing,viewer,userId,handle,origin,enqueuedAt:existing?.enqueuedAt||Date.now()}});
+ await ensureAccountQueueAlarm();
+ if(!fromDrain){const data=await chrome.storage.local.get(null),first=orderedAccountQueue(data,viewer)[0];if(first&&first[0]!==key)return {queued:true};}
  const result=await processEncounter(message,origin);
  if(!result?.paused&&!result?.retryAfter&&!result?.skipped)await chrome.storage.local.remove(key);
  return result;
 }
 async function drainAccountQueue(){
  await recoverRateLimit();const data=await chrome.storage.local.get(null);
- const pending=Object.entries(data).filter(([k])=>k.startsWith('pendingAccount:'));
+ const pending=orderedAccountQueue(data);
  if(!pending.length){await chrome.alarms?.clear('xflushx-account-queue');return;}
  if(!data.enabled||data.pauseReason||data.rateLimitUntil>Date.now()||data.nextRequestAt>Date.now())return;
  for(const [,job]of pending){
   if(!['https://x.com','https://twitter.com'].includes(job.origin))continue;
   const session=await readSession(job.origin);if(session.viewer!==job.viewer||!session.csrf)continue;
-  await queuedEncounter(job,job.origin);return;
+  await queuedEncounter(job,job.origin,true);return;
  }
 }
 async function restoreAccountQueue(){
  const data=await chrome.storage.local.get(null);
- if(Object.keys(data).some(k=>k.startsWith('pendingAccount:')))await chrome.alarms?.create('xflushx-account-queue',{periodInMinutes:0.5});
+ if(Object.keys(data).some(k=>k.startsWith('pendingAccount:')))await ensureAccountQueueAlarm();
 }
 chrome.alarms?.onAlarm.addListener(alarm=>{if(alarm.name==='xflushx-account-queue')tail=tail.catch(()=>{}).then(drainAccountQueue).catch(()=>{});});
 chrome.runtime.onStartup?.addListener(restoreAccountQueue);
 Promise.resolve().then(restoreAccountQueue).catch(()=>{});
+
+function orderedAccountQueue(data,viewer){
+ return Object.entries(data).filter(([key,job])=>key.startsWith('pendingAccount:')&&(!viewer||job.viewer===viewer)).sort(([,a],[,b])=>{
+  const aCached=!!data['accountId:'+a.userId],bCached=!!data['accountId:'+b.userId];
+  return Number(bCached)-Number(aCached)||(a.enqueuedAt||0)-(b.enqueuedAt||0);
+ });
+}
+async function ensureAccountQueueAlarm(){
+ if(chrome.alarms?.get&&await chrome.alarms.get('xflushx-account-queue'))return;
+ await chrome.alarms?.create('xflushx-account-queue',{periodInMinutes:0.5});
+}
+
+async function recheckCachedAccount(message){
+ const session=await historySession(),{viewer,origin}=session,userId=message.userId;
+ if(message.viewer!==viewer)throw Error('Sign in to the X account selected in the cache list first.');
+ if(typeof userId!=='string'||!/^\d{1,25}$/.test(userId))throw Error('Invalid account ID.');
+ const data=await chrome.storage.local.get(null),record=data['accountId:'+userId];
+ if(!data.enabled)throw Error('Enable Automatic muting before re-checking rules.');
+ if(!record||record.userId!==userId||!/^[A-Za-z0-9_]{1,15}$/.test(record.handle||''))throw Error('No valid cached account identity.');
+ if(data['allow:'+viewer+':'+userId])return {protected:true,message:'Always allowed: this account will not be muted.'};
+ if(userId===viewer)return {protected:true,message:'Your own account is excluded.'};
+ if(!['known','missing'].includes(record.status))throw Error('No usable location result. Clear this account’s lookup to retry the location request.');
+ LOCATIONS.configure(data);const match=matchRecord(record,data.rules||[],data.matchConnectedVia!==false);
+ if(!match&&!(record.status==='missing'&&data.missingLocationAction==='mute'))return {matched:false,message:'No current rule matches; the account stays allowed.'};
+ const key='pendingAccount:'+viewer+':'+userId,previous=data['mute:'+viewer+':'+userId];
+ await chrome.storage.local.set({[key]:{...data[key],viewer,userId,handle:record.handle,origin,enqueuedAt:data[key]?.enqueuedAt||Date.now(),recheckAt:Math.max(Date.now(),(previous?.time||0)+1)}});
+ await ensureAccountQueueAlarm();return {queued:true,message:'Queued for rule re-check. Request spacing and cooldowns still apply.'};
+}

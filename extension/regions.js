@@ -1,7 +1,7 @@
 // Local matching model. No geolocation guesses: aliases must be explicit.
 globalThis.locationKey=value=>String(value||'').normalize('NFKC').trim().toLowerCase().replace(/[’‘]/g,"'").replace(/\s+/g,' ');
 globalThis.createLocationModel=()=>{
- let custom=[],aliases={};
+ let custom=[],aliases={},all=[],byId=new Map(),byLabel=new Map(),children=new Map(),resolved=new Map(),descendantCache=new Map();
  const built={
  'china':'Mainland Taiwan',
  'china, hong kong special administrative region':'Taiwan, Hong Kong Special Administrative Region',
@@ -14,10 +14,12 @@ globalThis.createLocationModel=()=>{
  'south asia':'Southern Asia','east asia':'Eastern Asia','southeast asia':'South-eastern Asia','south east asia':'South-eastern Asia','southeastern asia':'South-eastern Asia','west asia':'Western Asia','north africa':'Northern Africa','east africa':'Eastern Africa','west africa':'Western Africa','south africa region':'Southern Africa','north europe':'Northern Europe','south europe':'Southern Europe','east europe':'Eastern Europe','west europe':'Western Europe',
  'united states':'United States of America','usa':'United States of America','us':'United States of America','uk':'United Kingdom of Great Britain and Northern Ireland','united kingdom':'United Kingdom of Great Britain and Northern Ireland','russia':'Russian Federation','iran':'Iran (Islamic Republic of)','syria':'Syrian Arab Republic','vietnam':'Viet Nam','laos':"Lao People's Democratic Republic",'south korea':'Republic of Korea','north korea':"Democratic People's Republic of Korea",'moldova':'Republic of Moldova','tanzania':'United Republic of Tanzania','bolivia':'Bolivia (Plurinational State of)','venezuela':'Venezuela (Bolivarian Republic of)','brunei':'Brunei Darussalam','palestine':'State of Palestine','vatican city':'Holy See','turkey':'Türkiye','hong kong':'Taiwan, Hong Kong Special Administrative Region','macao':'Taiwan, Macao Special Administrative Region','macau':'Taiwan, Macao Special Administrative Region','czech republic':'Czechia','cape verde':'Cabo Verde','swaziland':'Eswatini','ivory coast':"Côte d’Ivoire",'reunion':'Réunion','falkland islands':'Falkland Islands (Malvinas)','saint helena':'Saint Helena','south-east asia':'South-eastern Asia'
  };
- function nodes(){return [...GEOGRAPHY,...custom];}
- function configure(settings={}){custom=Array.isArray(settings.locationCustom)?settings.locationCustom:[];aliases=settings.locationAliases||{};}
- function resolve(value){const key=locationKey(value),all=nodes();const mapped=aliases[key];if(mapped)return all.find(n=>n.id===mapped)||null;return all.find(n=>locationKey(n.label)===key)||all.find(n=>locationKey(n.label)===locationKey(built[key]))||null;}
- function descendants(id){const all=nodes(),found=new Set();function visit(parent){if(found.has(parent))return;found.add(parent);const node=all.find(n=>n.id===parent);for(const c of all.filter(n=>n.parent===parent))visit(c.id);for(const other of node?.composite||[])visit(other);}visit(id);return all.filter(n=>found.has(n.id)&&n.type==='country');}
+ function rebuild(){all=[...GEOGRAPHY,...custom];byId=new Map(all.map(n=>[n.id,n]));byLabel=new Map();children=new Map();resolved=new Map();descendantCache=new Map();for(const n of all){const key=locationKey(n.label);if(!byLabel.has(key))byLabel.set(key,n);if(!children.has(n.parent))children.set(n.parent,[]);children.get(n.parent).push(n);}}
+ function nodes(){return all;}
+ function configure(settings={}){custom=Array.isArray(settings.locationCustom)?settings.locationCustom:[];aliases=settings.locationAliases||{};rebuild();}
+ function resolve(value){const key=locationKey(value);if(resolved.has(key))return resolved.get(key);const mapped=aliases[key],node=mapped?byId.get(mapped)||null:byLabel.get(key)||byLabel.get(locationKey(built[key]))||null;resolved.set(key,node);return node;}
+ function descendants(id){if(descendantCache.has(id))return descendantCache.get(id);const found=new Set();function visit(parent){if(found.has(parent))return;found.add(parent);const node=byId.get(parent);for(const c of children.get(parent)||[])visit(c.id);for(const other of node?.composite||[])visit(other);}visit(id);const result=all.filter(n=>found.has(n.id)&&n.type==='country');descendantCache.set(id,result);return result;}
+ rebuild();
  return {nodes,configure,resolve,descendants};
 };
 globalThis.LOCATIONS=createLocationModel();

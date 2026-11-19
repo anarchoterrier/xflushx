@@ -1,7 +1,7 @@
 // Read identities from the user objects attached to rendered X components.
 // Never infer a numeric user ID from a tweet ID or a profile URL.
 (() => {
- const learned=new Map();
+ const learned=new Map();let searchCache=new WeakMap();
  function userIdentity(item){
   const handle=item.core?.screen_name||item.legacy?.screen_name||item.legacy?.core?.screen_name||item.screen_name;
   const userId=item.rest_id||item.id_str;
@@ -42,6 +42,7 @@
   };
  }
  function findIds(value,handle){
+  const cacheable=value&&typeof value==='object',cached=cacheable&&searchCache.get(value)?.get(handle);if(cached)return cached;
   const ids=new Set(),seen=new Set(),stack=[value];let budget=1200;
   while(stack.length&&budget-->0){
    const item=stack.pop();if(!item||typeof item!=='object'||seen.has(item))continue;seen.add(item);
@@ -49,6 +50,7 @@
    if(identity?.handle===handle)ids.add(identity.userId);
    for(const [key,child]of Object.entries(item))if(!['children','_owner','return','child','sibling','stateNode'].includes(key)&&child&&typeof child==='object')stack.push(child);
   }
+  if(cacheable){if(!searchCache.has(value))searchCache.set(value,new Map());searchCache.get(value).set(handle,ids);}
   return ids;
  }
  function elementIds(element,handle){
@@ -64,6 +66,8 @@
   return ids;
  }
  function scan(){
+  if(document.hidden)return;
+  searchCache=new WeakMap();const scannedHandles=new Set();
   const profile=location.pathname?.match(/^\/([A-Za-z0-9_]{1,15})(?:\/(?:about|with_replies|media|highlights|articles))?\/?$/)?.[1]?.toLowerCase();
   if(profile&&learned.has(profile))publish(profile,learned.get(profile));
   else if(profile){
@@ -79,7 +83,7 @@
   for(const link of document.querySelectorAll('[data-testid="User-Name"] a[href], [data-testid="UserName"] a[href], [data-testid="UserCell"] a[href], article a[href], [data-testid="UserAvatar-Container"] a[href]')){
    const url=new URL(link.href,location.href),match=url.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/?$/);
    if(url.origin!==location.origin||!match||!link.getClientRects().length)continue;
-   const handle=match[1].toLowerCase();let node=link;const ids=new Set();
+   const handle=match[1].toLowerCase();if(scannedHandles.has(handle))continue;scannedHandles.add(handle);let node=link;const ids=new Set();
    if(learned.has(handle)){publish(handle,learned.get(handle));continue;}
    const initialFiberKey=Object.keys(link).find(k=>k.startsWith('__reactFiber$'));
    let fiber=initialFiberKey&&link[initialFiberKey];

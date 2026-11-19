@@ -2,6 +2,8 @@
 // Display cached facts only. This module never requests account information.
 (() => {
  const identities=new Map(),records=new Map(),model=createLocationModel();
+ let renderScheduled=false;
+ function scheduleRender(){if(typeof setTimeout!=='function'){render();return;}if(renderScheduled)return;renderScheduled=true;setTimeout(()=>{renderScheduled=false;render();},30);}
  let config={locationAliases:{},locationCustom:[]};
  function labelFor(record){
   function code(value){const n=model.resolve(value);return n?.type==='country'&&/^[A-Z]{2}$/.test(n.iso2||'')?n.iso2:'XX';}
@@ -56,6 +58,7 @@
   return false;
  }
  function render(){
+  if(document.hidden)return;
   const quotes=globalThis.xflushxQuoteAuthors?.()||[];
   for(const block of [...document.querySelectorAll('[data-testid="User-Name"],[data-testid="UserName"],[data-testid="UserCell"],article'),...quotes.map(q=>q.node)]){
    const quote=quotes.find(q=>q.node===block);
@@ -92,7 +95,7 @@
   if(event.source!==window||event.origin!==location.origin||event.data?.source!=='xlc-identity-v1')return;
   const {handle,userId}=event.data;if(typeof handle!=='string'||!/^[A-Za-z0-9_]{1,15}$/.test(handle)||typeof userId!=='string'||!/^\d{1,25}$/.test(userId))return;
   const name=handle.toLowerCase();if(identities.get(name)===userId)return;
-  identities.set(name,userId);render();
+  identities.set(name,userId);scheduleRender();
  });
  chrome.storage.local.get(null,data=>{
   config={locationAliases:data.locationAliases||{},locationCustom:data.locationCustom||[]};model.configure(config);
@@ -106,7 +109,7 @@
    if(key.startsWith('accountId:')){const id=key.slice(10);change.newValue?records.set(id,change.newValue):records.delete(id);}
    else if(key==='locationAliases'||key==='locationCustom')config[key]=change.newValue||(key==='locationCustom'?[]:{});
   }
-  model.configure(config);render();
+  model.configure(config);scheduleRender();
  });
  setInterval(render,1500);
  // Native hover cards are short-lived: update on insertion, not just the poll.
