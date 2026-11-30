@@ -175,3 +175,7 @@ Amber rows identify cached accounts that match the current location rules but la
 
 ## Performance improvements (1.20.2)
 Identity bursts are batched into one feed scan, unchanged bindings do not rescan, and background X tabs skip periodic feed work. Repeated rendered-user identity searches share per-scan results. Location matching uses indexed names/IDs and cached hierarchy expansion. Cache attention calculations reuse results within a render. Collapsed cache groups create account rows only when expanded or searched. Settings updates are coalesced; hidden tabs defer their expensive refresh until opened. Identical pending queue entries are not rewritten on every encounter. These changes do not clear cached data or alter mute rules.
+
+
+## Kosovo supplement (1.20.3)
+Kosovo is a separate supplemental country/area entry under Southern Europe using UN statistical code 412. Rules for Kosovo and Serbia remain independent. No ISO 3166-1 code is assigned in the dataset for Kosovo, so ISO badges fall back to XX.

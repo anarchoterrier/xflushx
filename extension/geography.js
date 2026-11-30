@@ -1,4 +1,4 @@
-// UN M49, downloaded 2026-11-04. Base country/area data with supplemental Taiwan entry and custom display names.
+// UN M49, downloaded 2026-11-04. Base country/area data with supplemental Taiwan and Kosovo entries and custom display names.
 // https://unstats.un.org/unsd/methodology/m49/overview/
 globalThis.GEOGRAPHY = [
   {
@@ -1806,6 +1806,13 @@ globalThis.GEOGRAPHY = [
     "parent": "r039",
     "iso2": "SM",
     "iso3": "SMR"
+  },
+  {
+    "id": "c412",
+    "label": "Kosovo",
+    "type": "country",
+    "parent": "r039",
+    "note": "Supplemental entry; UN M49 statistical code 412. No assigned ISO 3166-1 code; country badges use XX."
   },
   {
     "id": "c688",

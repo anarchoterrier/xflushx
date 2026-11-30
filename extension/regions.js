@@ -3,6 +3,7 @@ globalThis.locationKey=value=>String(value||'').normalize('NFKC').trim().toLower
 globalThis.createLocationModel=()=>{
  let custom=[],aliases={},all=[],byId=new Map(),byLabel=new Map(),children=new Map(),resolved=new Map(),descendantCache=new Map();
  const built={
+ 'republic of kosovo':'Kosovo',
  'china':'Mainland Taiwan',
  'china, hong kong special administrative region':'Taiwan, Hong Kong Special Administrative Region',
  'china, macao special administrative region':'Taiwan, Macao Special Administrative Region',
