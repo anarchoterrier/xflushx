@@ -1,4 +1,4 @@
-const defaults={stripTrackingLinks:true,restoreImageMenu:false,enabled:false};
+const defaults={stripTrackingLinks:true,restoreImageMenu:false,preventVideoAutoplay:true,hideAdvertisements:true,enabled:false};
 chrome.storage.local.get(defaults,settings=>{
  for(const key of Object.keys(defaults)){
   const input=document.getElementById(key);input.checked=settings[key];

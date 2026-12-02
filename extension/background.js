@@ -1,4 +1,4 @@
-importScripts('geography.js','regions.js','rate-limit.js','api.js','mute-reconcile.js','mute-history.js','video-actions.js','baseline-model.js','baseline-worker.js');
+importScripts('post-screenshot-worker.js','geography.js','regions.js','rate-limit.js','api.js','mute-reconcile.js','mute-history.js','video-actions.js','baseline-model.js','baseline-worker.js');
 // One writer across tabs. Persist before I/O: interrupted requests are not retried.
 let tail=Promise.resolve();
 chrome.runtime.onMessage.addListener((message,sender,reply)=>{
@@ -22,6 +22,9 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
  }
  let origin;try{origin=new URL(sender.url).origin;}catch{return;}
  if(!['https://x.com','https://twitter.com'].includes(origin))return;
+ if(['post-screenshot-asset','post-screenshot-save'].includes(message.type)){
+  postScreenshotAction(message).then(reply,error=>reply({error:error.message}));return true;
+ }
  if(['photo-save','photo-bytes'].includes(message.type)){
   photoAction(message).then(reply,error=>reply({error:error.message}));return true;
  }

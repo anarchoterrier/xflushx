@@ -1,5 +1,5 @@
 (() => {
- let settings={stripTrackingLinks:true,restoreImageMenu:false};
+ let settings={stripTrackingLinks:true,restoreImageMenu:false,preventVideoAutoplay:true};
  const style=document.createElement('style');
  // Transparent photo overlays otherwise remain the hit-test target, so Chrome
  // sees a link/div rather than an image and omits its image actions.
@@ -14,7 +14,7 @@
  chrome.storage.local.get(settings,value=>{settings=value;publish();});
  chrome.storage.onChanged.addListener((changes,area)=>{
   if(area!=='local')return;
-  for(const key of ['stripTrackingLinks','restoreImageMenu'])if(changes[key])settings[key]=changes[key].newValue??(key==='stripTrackingLinks');
+  for(const key of ['stripTrackingLinks','restoreImageMenu','preventVideoAutoplay'])if(changes[key])settings[key]=changes[key].newValue??(key!=='restoreImageMenu');
   publish();
  });
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',publish,{once:true});

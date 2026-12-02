@@ -94,8 +94,12 @@
    link.style.alignItems='center';link.style.flexWrap='nowrap';link.style.verticalAlign='middle';
    placeRepostBadge(link,badge);
    if(badge.textContent!==display.text)badge.textContent=display.text;
+   const nameNodes=[...link.querySelectorAll('[dir="auto"],span')];
+   const nativeName=quote?.name||nameNodes.find(node=>node.getAttribute?.('dir')==='auto')||nameNodes.find(node=>!node.hasAttribute?.('data-xflushx-location')&&node.textContent.trim());
+   const nameStyle=nativeName&&typeof getComputedStyle==='function'?getComputedStyle(nativeName):null;
+   const badgeFamily=nameStyle?.fontFamily||'"TwitterChirp",-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif';
    const palette=display.red?'color:light-dark(#a92342,#ff9bab);background:rgba(231,68,85,.12);border:1px solid rgba(231,68,85,.22);':'color:inherit;background:color-mix(in srgb,currentColor 7%,transparent);border:1px solid color-mix(in srgb,currentColor 14%,transparent);';
-   badge.style.cssText='display:inline-flex;flex-shrink:0;align-items:center;vertical-align:middle;font-weight:700;font-size:11px;line-height:16px;letter-spacing:.35px;padding:0 6px;border-radius:6px;margin-inline:5px 2px;white-space:nowrap;font-variant-numeric:tabular-nums;'+palette;
+   badge.style.cssText='display:inline-flex;flex-shrink:0;align-items:center;vertical-align:middle;font-weight:700;font-size:11px;line-height:16px;letter-spacing:.35px;padding:0 6px;border-radius:6px;margin-inline:5px 2px;white-space:nowrap;font-variant-numeric:tabular-nums;font-style:normal;font-family:'+badgeFamily+';'+palette;
    const explanation='Account based in: '+(record.label||'not provided')+'; Connected via: '+(record.connectedVia||(record.locationDataVersion===2?'not provided':'not yet checked'))+'. XX means no ISO country code (region, unknown, or unavailable).';
    badge.removeAttribute?.('title');badge.setAttribute('aria-label',display.text+'. '+explanation);
   }

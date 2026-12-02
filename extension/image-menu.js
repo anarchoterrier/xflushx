@@ -81,10 +81,31 @@
   if(event.type!=='contextmenu')return;
   close();host=document.createElement('div');host.style.cssText='position:fixed;inset:0;z-index:2147483647;pointer-events:none';
   const shadow=host.attachShadow({mode:'closed'}),menu=document.createElement('div');
-  menu.setAttribute('role','menu');menu.style.cssText=`position:absolute;left:${Math.max(8,Math.min(event.clientX,innerWidth-240))}px;top:${Math.max(8,Math.min(event.clientY,innerHeight-220))}px;background:#fff;color:#18212f;border:1px solid #dce3ed;border-radius:12px;padding:6px;box-shadow:0 8px 32px #0003;width:224px;pointer-events:auto;font:13px system-ui;`;
-  const status=document.createElement('div');status.style.cssText='padding:6px 10px;font:11px system-ui;color:#556;';status.setAttribute('role','status');
+  const source=event.target?.closest?.('article')?.querySelector('a[href] span,a[href] [dir="auto"]')||document.body;
+  const nativeStyle=source&&typeof getComputedStyle==='function'?getComputedStyle(source):null;
+  const family=nativeStyle?.fontFamily||'"TwitterChirp",-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif';
+  const bodyStyle=typeof getComputedStyle==='function'?getComputedStyle(document.body):null,rootStyle=typeof getComputedStyle==='function'?getComputedStyle(document.documentElement):null;
+  function rgb(value){const m=value?.match(/^rgba?\(\s*(\d+)[, ]+\s*(\d+)[, ]+\s*(\d+)(?:\s*[,/]\s*([\d.]+))?\s*\)$/);return m&&(!m[4]||Number(m[4])>0)?m.slice(1,4).map(Number):null;}
+  const background=rgb(bodyStyle?.backgroundColor)||rgb(rootStyle?.backgroundColor),ink=rgb(nativeStyle?.color);
+  const dark=background?background.reduce((a,b)=>a+b,0)<384:rootStyle?.colorScheme==='dark'||(ink?ink.reduce((a,b)=>a+b,0)>384:window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+  const bg=dark?(background&&background[2]>background[0]+10?'#15202b':'#16181c'):'#fff',fg=dark?'#e7e9ea':'#0f1419',border=dark?'#333639':'#eff3f4',hover=dark?'rgba(255,255,255,.07)':'rgba(15,20,25,.06)';
+  menu.setAttribute('role','menu');menu.style.cssText='position:absolute;box-sizing:border-box;left:8px;top:8px;background:'+bg+';color:'+fg+';border:1px solid '+border+';border-radius:16px;padding:4px 0;box-shadow:'+(dark?'0 8px 32px #0008':'0 8px 32px #0002')+';width:max-content;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow-y:auto;pointer-events:auto;font-family:'+family+';font-size:15px;line-height:20px;font-style:normal;';
+  const focusStyle=document.createElement('style');focusStyle.textContent='button:focus-visible{outline:2px solid #1d9bf0;outline-offset:-3px;background:'+hover+'!important}button:disabled{opacity:.55;cursor:wait}[role=status]:empty{display:none}';shadow.append(focusStyle);
+  const status=document.createElement('div');status.style.cssText='box-sizing:border-box;contain:inline-size;min-width:0;padding:8px 16px 10px;font:inherit;font-size:12px;font-weight:400;line-height:1.45;color:inherit;opacity:.7;overflow-wrap:anywhere;';status.setAttribute('role','status');
   async function bytes(){const r=await photoRequest({type:'photo-bytes',url});return Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0));}
-  function action(text,fn){const b=document.createElement('button');b.textContent=text;b.setAttribute('role','menuitem');b.style.cssText='display:block;width:100%;text-align:left;border:0;background:transparent;color:inherit;padding:10px;border-radius:6px;font:inherit;cursor:pointer';b.onmouseenter=()=>b.style.background='#edf4ff';b.onmouseleave=()=>b.style.background='transparent';b.onclick=async()=>{b.disabled=true;try{await fn();close();}catch(e){status.textContent='Could not complete: '+e.message;b.disabled=false;}};menu.append(b);}
+  function action(text,fn){
+   const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');
+   const kind=/animated GIF/.test(text)?'animation':/^Save/.test(text)?'download':/^Open/.test(text)?'external':/link|address/.test(text)?'link':'copy';
+   const label=document.createElement('span');label.textContent=text;label.style.cssText='min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';b.append(xflushxMenuIcon(kind),label);
+   b.style.cssText='display:flex;align-items:center;gap:12px;box-sizing:border-box;width:100%;margin:0;text-align:left;border:0;background:transparent;color:inherit;padding:12px 16px;font:inherit;font-weight:700;cursor:pointer';
+   b.onmouseenter=()=>b.style.background=hover;b.onmouseleave=()=>b.style.background='transparent';
+   b.onclick=async()=>{b.disabled=true;try{await fn();close();}catch(e){status.textContent='Could not complete: '+e.message;b.disabled=false;}};menu.append(b);
+  }
+  menu.addEventListener('keydown',event=>{
+   if(!['ArrowDown','ArrowUp','Home','End'].includes(event.key))return;
+   const items=[...menu.querySelectorAll('button')].filter(b=>!b.disabled),index=items.indexOf(shadow.activeElement);if(!items.length)return;
+   event.preventDefault();items[event.key==='Home'?0:event.key==='End'?items.length-1:(index+(event.key==='ArrowDown'?1:-1)+items.length)%items.length].focus();
+  });
   if(isVideo){
    let sourcePromise;
    function resolveVideo(){if(!sourcePromise)sourcePromise=url.startsWith('post:')?photoRequest({type:'video-source',postId:url.slice(5),poster:video.poster}):Promise.resolve({url,type:'video'});return sourcePromise.catch(error=>{sourcePromise=null;throw error;});}
@@ -120,7 +141,7 @@
   action('Copy image link',()=>navigator.clipboard.writeText(url));
   action('Open image in new tab',()=>{window.open(url,'_blank','noopener');});
   }
-  menu.append(status);shadow.append(menu);document.documentElement.append(host);menu.querySelector('button').focus();
+  menu.append(status);shadow.append(menu);document.documentElement.append(host);const bounds=menu.getBoundingClientRect();menu.style.left=Math.max(8,Math.min(event.clientX,innerWidth-bounds.width-8))+'px';menu.style.top=Math.max(8,Math.min(event.clientY,innerHeight-bounds.height-8))+'px';menu.querySelector('button').focus();
  }
  for(const type of ['pointerdown','mousedown','mouseup','pointerup','contextmenu','auxclick'])window.addEventListener(type,handle,true);
  window.addEventListener('pointerdown',e=>{if(host&&!e.composedPath().includes(host))close();},true);

@@ -215,3 +215,27 @@ Location labels and values stay on single rows, with smaller explanatory text. L
 ## Baseline packaging (1.21.8)
 
 The shared baseline is packaged as a local manifest plus files of up to 500 records under `extension/baseline/`. This keeps each data file manageable for review. The loader validates and combines all parts before updating the cache; no remote location requests are added.
+
+## Video autoplay control (1.22.0)
+
+The toolbar popup’s Prevent video autoplay switch defaults on. It blocks automatic playback of connected video players, including advertisements and video-backed GIFs. Click a player or use its keyboard play controls to permit that video. Pausing or changing the media source requires another play action. Turning the switch off stops blocking without starting videos automatically. Reload the extension and refresh X tabs when installing this update.
+
+## Hide advertisements (1.23.0)
+
+The toolbar’s Hide advertisements switch defaults on. It hides posts with an exact Ad profile-link label aligned with the advertiser’s header. Ordinary mentions of ads and “From …” attribution alone are not signals. Turning the switch off reveals hidden posts without resuming their media. Detection runs locally on new or changed posts and does not mute advertisers or make requests. X layout changes and localized ad labels may require updates.
+
+## Styled post screenshots (1.24.0)
+
+Open a post’s Share menu and choose Screenshot this post to save a locally generated PNG. It includes the author/avatar, handle, cached location codes and label, calendar date in an unambiguous format such as Jan 4, 2026 (UTC), visible post text and up to four media previews. Single images are fitted in full; multiple images use a cropped preview grid. Video content is represented by its poster image. Reply/repost/like/view/bookmark/share controls and counts are omitted. Only already-visible text is exported; expand truncated posts first. Images are fetched without credentials from the X image CDN; no account-location query or external rendering service is used. Missing location data is labeled rather than inferred from the handle.
+
+## Share menu detection fix (1.24.1)
+
+Screenshot export recognizes individual share-menu labels even when adjacent entries have no whitespace in their combined text. It also supports share menus rendered inside the selected post.
+
+## Menu and label typography (1.24.3)
+
+The screenshot action matches native share-menu typography and spacing and has a camera outline icon. Media context menus follow the page’s light, dark or dim colors, with matching fonts, consistent outline icons, keyboard navigation, and smaller status text. Country badges explicitly use the display name’s font.
+
+## Latest shared directory (1.24.4)
+
+This version bundles 6,298 public account-location records from the Dec 2, 2026 shareable export. The directory contains only numeric account IDs, handles, and reported Account based in / Connected via labels; it contains no contributor mute decisions, rules, allow exceptions or lookup timestamps.

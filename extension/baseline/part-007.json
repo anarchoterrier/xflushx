@@ -2,6 +2,1218 @@
   "schemaVersion": 1,
   "accounts": [
     {
+      "userId": "1328679820344123393",
+      "handle": "mrnchance",
+      "label": "United Kingdom",
+      "connectedVia": "United Kingdom Android App"
+    },
+    {
+      "userId": "1329085670543945732",
+      "handle": "tier4hz",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1329307685037240321",
+      "handle": "memejarlol",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1329314515272404993",
+      "handle": "er1enney0ung",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1329773710329454592",
+      "handle": "eiterdaus",
+      "label": "Germany",
+      "connectedVia": "Germany Android App"
+    },
+    {
+      "userId": "1329775895658237953",
+      "handle": "ceoofconfidence",
+      "label": "Bulgaria",
+      "connectedVia": "Bulgaria Android App"
+    },
+    {
+      "userId": "1329891389430243330",
+      "handle": "stephenm",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1329907686725578752",
+      "handle": "louehsjesper",
+      "label": "Poland",
+      "connectedVia": "Poland App Store"
+    },
+    {
+      "userId": "1329937470167805953",
+      "handle": "inkblotprincess",
+      "label": "Australia",
+      "connectedVia": "Australia Android App"
+    },
+    {
+      "userId": "1330235452188659716",
+      "handle": "theswampknight",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1330425513584812032",
+      "handle": "muulatto69",
+      "label": "France",
+      "connectedVia": "France App Store"
+    },
+    {
+      "userId": "1330654050778574848",
+      "handle": "htt_tnd",
+      "label": "United Kingdom",
+      "connectedVia": "United Kingdom Android App"
+    },
+    {
+      "userId": "1331330203809968131",
+      "handle": "endvisascams",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1331544519221927937",
+      "handle": "flyingslowpoke",
+      "label": "Austria",
+      "connectedVia": "Austria App Store"
+    },
+    {
+      "userId": "1332040484563296256",
+      "handle": "ncaabuzzerbters",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1332381790028386305",
+      "handle": "satiricalcookie",
+      "label": "Poland",
+      "connectedVia": "Poland Android App"
+    },
+    {
+      "userId": "1334498421995171840",
+      "handle": "neko11082003",
+      "label": "Switzerland",
+      "connectedVia": "Switzerland App Store"
+    },
+    {
+      "userId": "1334852485551448072",
+      "handle": "gvausort",
+      "label": "Switzerland",
+      "connectedVia": "Ukraine App Store"
+    },
+    {
+      "userId": "1334871871607758851",
+      "handle": "poledancingpooh",
+      "label": "United States",
+      "connectedVia": "United States Android App"
+    },
+    {
+      "userId": "1335051121774223360",
+      "handle": "hisbelovedsleep",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1335132884278108161",
+      "handle": "stats_feed",
+      "label": "Europe",
+      "connectedVia": "West Asia App Store"
+    },
+    {
+      "userId": "1335237183234519040",
+      "handle": "kunley_drukpa",
+      "label": "South America",
+      "connectedVia": "Europe App Store"
+    },
+    {
+      "userId": "1335704381908525058",
+      "handle": "balmer_tim",
+      "label": "United Kingdom",
+      "connectedVia": "United Kingdom Android App"
+    },
+    {
+      "userId": "1336134236235919361",
+      "handle": "peruvian_bull",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1336147496716951554",
+      "handle": "_apexwolf5",
+      "label": "United Kingdom",
+      "connectedVia": "United Kingdom Android App"
+    },
+    {
+      "userId": "1336616210767642627",
+      "handle": "teslaanddoge",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1337066252146241539",
+      "handle": "usawtfm",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1337069265401286659",
+      "handle": "eustacheenfoire",
+      "label": "France",
+      "connectedVia": "Web"
+    },
+    {
+      "userId": "1337217263515078662",
+      "handle": "slatzism",
+      "label": "North America",
+      "connectedVia": "North America App Store"
+    },
+    {
+      "userId": "1337439679327719424",
+      "handle": "hapaboreacel",
+      "label": "Europe",
+      "connectedVia": "Web"
+    },
+    {
+      "userId": "1337528834078470144",
+      "handle": "biologia_braba",
+      "label": "Brazil",
+      "connectedVia": "Brazil App Store"
+    },
+    {
+      "userId": "1337948432238075905",
+      "handle": "smojiittv",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1338230112479657984",
+      "handle": "cimmerian_v",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1338495376144404482",
+      "handle": "ofathenry",
+      "label": "United States",
+      "connectedVia": "United States Android App"
+    },
+    {
+      "userId": "1338518329556750349",
+      "handle": "sandyvanguard_",
+      "label": "India",
+      "connectedVia": "India App Store"
+    },
+    {
+      "userId": "1338947665808285709",
+      "handle": "schmaxelio",
+      "label": "Germany",
+      "connectedVia": "Germany App Store"
+    },
+    {
+      "userId": "1339166129110065152",
+      "handle": "gbnews",
+      "label": "United Kingdom",
+      "connectedVia": "Web"
+    },
+    {
+      "userId": "1340122352101646337",
+      "handle": "petezogoulas",
+      "label": "Australia",
+      "connectedVia": "Australia App Store"
+    },
+    {
+      "userId": "1340252040086380544",
+      "handle": "zapolnoch",
+      "label": "Kazakhstan",
+      "connectedVia": "Web"
+    },
+    {
+      "userId": "1340781431086346245",
+      "handle": "tommitomtom3",
+      "label": "Germany",
+      "connectedVia": "Germany App Store"
+    },
+    {
+      "userId": "1341044635196649485",
+      "handle": "thesingingdoc",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1341176204473364485",
+      "handle": "elektrotimmy",
+      "label": "Germany",
+      "connectedVia": "Germany App Store"
+    },
+    {
+      "userId": "1341534338140286983",
+      "handle": "babaaa601",
+      "label": "France",
+      "connectedVia": "France Android App"
+    },
+    {
+      "userId": "1342117045702438913",
+      "handle": "kool_jokes",
+      "label": "United States",
+      "connectedVia": "United States Android App"
+    },
+    {
+      "userId": "1342736093628817410",
+      "handle": "zrobotkin",
+      "label": "United States",
+      "connectedVia": "United States Android App"
+    },
+    {
+      "userId": "1343935155354947584",
+      "handle": "dagosupremacy",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1344104506489856000",
+      "handle": "casuallygreg",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1344347353927602181",
+      "handle": "stochstocks",
+      "label": "United States",
+      "connectedVia": "United States Android App"
+    },
+    {
+      "userId": "1344356576786866176",
+      "handle": "fmrrepmtg",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1344414650327314437",
+      "handle": "moth_pirate",
+      "label": "Canada",
+      "connectedVia": "Web"
+    },
+    {
+      "userId": "1345043551554564096",
+      "handle": "davidwithproof",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1345125035363741696",
+      "handle": "gri_natalya",
+      "label": "Belgium",
+      "connectedVia": "Russian Federation Android App"
+    },
+    {
+      "userId": "1345265929744130048",
+      "handle": "0xmadeleineee",
+      "label": "Thailand",
+      "connectedVia": "Australia App Store"
+    },
+    {
+      "userId": "1345426218808729608",
+      "handle": "brian_balster",
+      "label": "United States",
+      "connectedVia": "United States Android App"
+    },
+    {
+      "userId": "1345733125662519297",
+      "handle": "investo82",
+      "label": "Germany",
+      "connectedVia": "Germany Android App"
+    },
+    {
+      "userId": "1345874761759551489",
+      "handle": "jacksapussy",
+      "label": "United States",
+      "connectedVia": "United States Android App"
+    },
+    {
+      "userId": "1345941123894689792",
+      "handle": "vegetarianmee",
+      "label": "India",
+      "connectedVia": "India Android App"
+    },
+    {
+      "userId": "1346003008501346304",
+      "handle": "deathbysalesman",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1346030074068430848",
+      "handle": "ben_brechtken",
+      "label": "Germany",
+      "connectedVia": "Germany Android App"
+    },
+    {
+      "userId": "1346986271554486272",
+      "handle": "greentextrepost",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1347001133835964419",
+      "handle": "suchasurfriend",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1347586433918382081",
+      "handle": "luro1909",
+      "label": "Germany",
+      "connectedVia": "Germany Android App"
+    },
+    {
+      "userId": "1347766815401775108",
+      "handle": "__suboptimo",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1347893006083485699",
+      "handle": "mayanadler",
+      "label": "Canada",
+      "connectedVia": "Canada Android App"
+    },
+    {
+      "userId": "1348018768442777600",
+      "handle": "cyberpunkcortes",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1348474806698696704",
+      "handle": "kittenwaffin",
+      "label": "United States",
+      "connectedVia": "United States Android App"
+    },
+    {
+      "userId": "1348636126077181954",
+      "handle": "stephenehorn",
+      "label": "United States",
+      "connectedVia": "United States Android App"
+    },
+    {
+      "userId": "1348834517470085120",
+      "handle": "reiivalentinaa",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1349059326346932224",
+      "handle": "aurondarklord",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1349272358146756608",
+      "handle": "ldelsoll",
+      "label": "Spain",
+      "connectedVia": "Spain App Store"
+    },
+    {
+      "userId": "1349434583373262848",
+      "handle": "kklappco",
+      "label": "United States",
+      "connectedVia": "Web"
+    },
+    {
+      "userId": "1349460626846846976",
+      "handle": "digginginthedi1",
+      "label": "United States",
+      "connectedVia": "Web"
+    },
+    {
+      "userId": "1350422864327917568",
+      "handle": "kuratamagohan",
+      "label": "Japan",
+      "connectedVia": "Japan App Store"
+    },
+    {
+      "userId": "1350970179128356866",
+      "handle": "fortytooo",
+      "label": "North America",
+      "connectedVia": "North America App Store"
+    },
+    {
+      "userId": "1351640473786609664",
+      "handle": "jaetenzito",
+      "label": "Brazil",
+      "connectedVia": "Brazil App Store"
+    },
+    {
+      "userId": "1351763827856175112",
+      "handle": "cj_gus23",
+      "label": "Argentina",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1352073272779825153",
+      "handle": "riskneverregret",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1352872514632835072",
+      "handle": "lazyleth",
+      "label": "Australasia",
+      "connectedVia": "Australasia Android App"
+    },
+    {
+      "userId": "1352917608341909509",
+      "handle": "spreeathen1",
+      "label": "Germany",
+      "connectedVia": "Germany App Store"
+    },
+    {
+      "userId": "1353149753844883459",
+      "handle": "bitcoinfool",
+      "label": "Singapore",
+      "connectedVia": "Singapore App Store"
+    },
+    {
+      "userId": "1353165646750748672",
+      "handle": "ky_statesman",
+      "label": "United States",
+      "connectedVia": "United States Android App"
+    },
+    {
+      "userId": "1353703253108789249",
+      "handle": "exec_sum",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1353836358901501952",
+      "handle": "anthropicai",
+      "label": "United States",
+      "connectedVia": "Web"
+    },
+    {
+      "userId": "1354190591916007424",
+      "handle": "miserablemaking",
+      "label": "United States",
+      "connectedVia": "Web"
+    },
+    {
+      "userId": "1354228711466426369",
+      "handle": "dudespostingws",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1354311644516503552",
+      "handle": "therealluzrin",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1354898820400877571",
+      "handle": "jonstewart",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1354983420468801539",
+      "handle": "catsmarina1",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1355150765569028101",
+      "handle": "utopia_escape",
+      "label": "Germany",
+      "connectedVia": "Germany Android App"
+    },
+    {
+      "userId": "1355154467977650176",
+      "handle": "dug305",
+      "label": "Serbia",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1355187612210888704",
+      "handle": "randyclarkbbtx",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1355642191452880896",
+      "handle": "johnnypatriot26",
+      "label": "United States",
+      "connectedVia": "United States Android App"
+    },
+    {
+      "userId": "1355717461451005953",
+      "handle": "chennan789",
+      "label": "East Asia",
+      "connectedVia": "East Asia App Store"
+    },
+    {
+      "userId": "1355721251180961792",
+      "handle": "gunthereagleman",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1355904896688652289",
+      "handle": "tariqkhanfmd",
+      "label": "Germany",
+      "connectedVia": "Germany App Store"
+    },
+    {
+      "userId": "1355945100216573952",
+      "handle": "dogeofficialceo",
+      "label": "United States",
+      "connectedVia": "Ireland App Store"
+    },
+    {
+      "userId": "1356386110847377408",
+      "handle": "0xfoobar",
+      "label": "North America",
+      "connectedVia": "North America App Store"
+    },
+    {
+      "userId": "1356434353623093249",
+      "handle": "greg16676935420",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1356704459779428353",
+      "handle": "kananesgi",
+      "label": "United States",
+      "connectedVia": "United States Android App"
+    },
+    {
+      "userId": "1357777632306356225",
+      "handle": "dichtedenke",
+      "label": "Europe",
+      "connectedVia": "Europe App Store"
+    },
+    {
+      "userId": "1360222265233838081",
+      "handle": "archang03263505",
+      "label": "Czech Republic",
+      "connectedVia": "Czech Republic App Store"
+    },
+    {
+      "userId": "1360295093366906880",
+      "handle": "bannedchief",
+      "label": "United States",
+      "connectedVia": "United States Android App"
+    },
+    {
+      "userId": "1360437176429727746",
+      "handle": "codebrewed",
+      "label": "United States",
+      "connectedVia": "United States Android App"
+    },
+    {
+      "userId": "1360503332176072704",
+      "handle": "aliciamimundo",
+      "label": "Spain",
+      "connectedVia": "Spain App Store"
+    },
+    {
+      "userId": "1360611797015887872",
+      "handle": "shvartzcarl",
+      "label": "United States",
+      "connectedVia": "United States Android App"
+    },
+    {
+      "userId": "1361186792251260932",
+      "handle": "guy1234hi",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1361309350967533571",
+      "handle": "saadincyber",
+      "label": "Pakistan",
+      "connectedVia": "Pakistan Android App"
+    },
+    {
+      "userId": "1361649646129537026",
+      "handle": "docbrandenburg",
+      "label": "Switzerland",
+      "connectedVia": "Switzerland App Store"
+    },
+    {
+      "userId": "1362914454065840128",
+      "handle": "sadra_ayazi",
+      "label": "United States",
+      "connectedVia": "Iran Android App"
+    },
+    {
+      "userId": "1363011694952394752",
+      "handle": "guytalksfinance",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1363374429376372740",
+      "handle": "mrfoodies",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1363675264706699269",
+      "handle": "carlos_e_espina",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1363676195104112641",
+      "handle": "anxiousvids",
+      "label": "South America",
+      "connectedVia": "South America Android App"
+    },
+    {
+      "userId": "1364101401530437632",
+      "handle": "donmiami3",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1364420696919576588",
+      "handle": "currentrevolt",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1364584122090483712",
+      "handle": "rarerestore",
+      "label": "United Kingdom",
+      "connectedVia": "United Kingdom App Store"
+    },
+    {
+      "userId": "1364670442242457604",
+      "handle": "hamgive",
+      "label": "United States",
+      "connectedVia": "United States Android App"
+    },
+    {
+      "userId": "1365177278548742146",
+      "handle": "devops_nk",
+      "label": "India",
+      "connectedVia": "India Android App"
+    },
+    {
+      "userId": "1365328795972952064",
+      "handle": "catshealdeprsn",
+      "label": "South Asia",
+      "connectedVia": "South Asia App Store"
+    },
+    {
+      "userId": "1365618894392741890",
+      "handle": "ronin21btc",
+      "label": "United Kingdom",
+      "connectedVia": "United Kingdom App Store"
+    },
+    {
+      "userId": "1366565625401909249",
+      "handle": "wallstreetmav",
+      "label": "United States",
+      "connectedVia": "Web"
+    },
+    {
+      "userId": "1367209793686036482",
+      "handle": "jvnior",
+      "label": "North America",
+      "connectedVia": "North America App Store"
+    },
+    {
+      "userId": "1367461905728733184",
+      "handle": "itsdxok",
+      "label": "United States",
+      "connectedVia": "United States Android App"
+    },
+    {
+      "userId": "1367687276600385612",
+      "handle": "g0awayheat",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1367915278252834826",
+      "handle": "greatestbkfacts",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1368364251442774017",
+      "handle": "guideforlovers",
+      "label": "Europe",
+      "connectedVia": "Europe App Store"
+    },
+    {
+      "userId": "1368493466334937088",
+      "handle": "finanzenmitf",
+      "label": "Germany",
+      "connectedVia": "Germany Android App"
+    },
+    {
+      "userId": "1368584893949751298",
+      "handle": "therapistfind3r",
+      "label": "United Kingdom",
+      "connectedVia": "United Kingdom Android App"
+    },
+    {
+      "userId": "1369186945469870081",
+      "handle": "genericsnarky",
+      "label": "United States",
+      "connectedVia": "United States Android App"
+    },
+    {
+      "userId": "1370106114939842562",
+      "handle": "olduncleellis",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1370403462408716288",
+      "handle": "lukeshipsz",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1370476047410601984",
+      "handle": "thedolcerose",
+      "label": "Canada",
+      "connectedVia": "Canada Android App"
+    },
+    {
+      "userId": "1371139248267595776",
+      "handle": "n0w00j",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1371507983264276481",
+      "handle": "iliketocope",
+      "label": "Southeast Asia",
+      "connectedVia": "Southeast Asia Android App"
+    },
+    {
+      "userId": "1371581088586420229",
+      "handle": "paleochristcon",
+      "label": "United States",
+      "connectedVia": "United States Android App"
+    },
+    {
+      "userId": "1371642956088627200",
+      "handle": "terafabxai",
+      "label": "Korea",
+      "connectedVia": "Korea Android App"
+    },
+    {
+      "userId": "1371781187119710209",
+      "handle": "ambar_siff_mra",
+      "label": "South Asia",
+      "connectedVia": "South Asia Android App"
+    },
+    {
+      "userId": "1372333371028738048",
+      "handle": "scshipyards",
+      "label": "United States",
+      "connectedVia": "United States Android App"
+    },
+    {
+      "userId": "1372837930650234880",
+      "handle": "philipproudfoot",
+      "label": "United Kingdom",
+      "connectedVia": "United Kingdom App Store"
+    },
+    {
+      "userId": "1373067219828101122",
+      "handle": "atiaps_manuel",
+      "label": "Ghana",
+      "connectedVia": "Ghana App Store"
+    },
+    {
+      "userId": "1373365280508809219",
+      "handle": "davidgiglioca",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1373692201440579585",
+      "handle": "chattytexan",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1373746318141747200",
+      "handle": "propandco",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1373772003191099392",
+      "handle": "vladtheinflator",
+      "label": "United States",
+      "connectedVia": "Web"
+    },
+    {
+      "userId": "1373777558714646529",
+      "handle": "aspdreams",
+      "label": "Europe",
+      "connectedVia": "Europe App Store"
+    },
+    {
+      "userId": "1374048051212394496",
+      "handle": "eweezyg",
+      "label": "United States",
+      "connectedVia": "United States Android App"
+    },
+    {
+      "userId": "1374753536949518338",
+      "handle": "idropfbombs",
+      "label": "United States",
+      "connectedVia": "United States Android App"
+    },
+    {
+      "userId": "1374968033265864706",
+      "handle": "tarabull",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1375230260548100100",
+      "handle": "veeemyou",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1375330387233153026",
+      "handle": "oliveegger",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1375577857724911617",
+      "handle": "matt30491354",
+      "label": "Poland",
+      "connectedVia": "United Kingdom App Store"
+    },
+    {
+      "userId": "1375950293242933248",
+      "handle": "mr_seans",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1376738657294450692",
+      "handle": "vantablackdev",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1376903142621712394",
+      "handle": "roy_is_living",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1376939269089017857",
+      "handle": "projectchaney",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1377609668051222533",
+      "handle": "lviehler",
+      "label": "Europe",
+      "connectedVia": "Europe App Store"
+    },
+    {
+      "userId": "1378320364376219655",
+      "handle": "wangnextdoor2",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1378510549558890496",
+      "handle": "soymichhelle",
+      "label": "Argentina",
+      "connectedVia": "Argentina App Store"
+    },
+    {
+      "userId": "1379043777273298944",
+      "handle": "simonfacio1",
+      "label": "Argentina",
+      "connectedVia": "Argentina App Store"
+    },
+    {
+      "userId": "1379611684445114371",
+      "handle": "laserboat999",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1380204836097032194",
+      "handle": "greghunkins",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1380284383500722179",
+      "handle": "insanefrog",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1381237686569209861",
+      "handle": "dandygeorgism",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1381339391000518661",
+      "handle": "cryptocyberia",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1382156593408606212",
+      "handle": "bigwomb",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1382263864033644548",
+      "handle": "commiepommie",
+      "label": "East Asia",
+      "connectedVia": "East Asia Android App"
+    },
+    {
+      "userId": "1383087605970038786",
+      "handle": "exmuslimsahil",
+      "label": "India",
+      "connectedVia": "India Android App"
+    },
+    {
+      "userId": "1383143419128782848",
+      "handle": "cowswap",
+      "label": "Gibraltar",
+      "connectedVia": "Web"
+    },
+    {
+      "userId": "1383990559832895491",
+      "handle": "borjomidrinker",
+      "label": "United States",
+      "connectedVia": "United States Android App"
+    },
+    {
+      "userId": "1384192038007042058",
+      "handle": "boejide25022995",
+      "label": "Canada",
+      "connectedVia": "Web"
+    },
+    {
+      "userId": "1385427307318464517",
+      "handle": "therealbagi",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1385565029366435841",
+      "handle": "vampriar",
+      "label": "Europe",
+      "connectedVia": "Europe App Store"
+    },
+    {
+      "userId": "1385997375714512900",
+      "handle": "steelydanmxmlst",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1386035970886275072",
+      "handle": "el_haginho",
+      "label": "Germany",
+      "connectedVia": "Germany App Store"
+    },
+    {
+      "userId": "1386269392946794497",
+      "handle": "vintage_movies_",
+      "label": "Nigeria",
+      "connectedVia": "Nigeria App Store"
+    },
+    {
+      "userId": "1386671733516685317",
+      "handle": "morrowindgoty",
+      "label": "United States",
+      "connectedVia": "United States Android App"
+    },
+    {
+      "userId": "1386766191247695872",
+      "handle": "antoniotweets2",
+      "label": "Canada",
+      "connectedVia": "Canada App Store"
+    },
+    {
+      "userId": "1387489102799376388",
+      "handle": "goygems",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1387496618212069380",
+      "handle": "reallyoldchick1",
+      "label": "United Kingdom",
+      "connectedVia": "United Kingdom App Store"
+    },
+    {
+      "userId": "1387497871751196672",
+      "handle": "watcherguru",
+      "label": "United States",
+      "connectedVia": "Web"
+    },
+    {
+      "userId": "1387757285204652032",
+      "handle": "walletinspecto4",
+      "label": "Canada",
+      "connectedVia": "Canada App Store"
+    },
+    {
+      "userId": "1388468561274974209",
+      "handle": "novoromantic",
+      "label": "South Africa",
+      "connectedVia": "South Africa App Store"
+    },
+    {
+      "userId": "1389833864122613761",
+      "handle": "ianonpatriot",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1390728612391886850",
+      "handle": "yejinnittv",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1390762874809761793",
+      "handle": "defiantls",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1390841209782816768",
+      "handle": "rabbiofpeace",
+      "label": "Canada",
+      "connectedVia": "Canada App Store"
+    },
+    {
+      "userId": "1390842784261853186",
+      "handle": "txmctrades",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1391353568691695616",
+      "handle": "eiflerulrike",
+      "label": "Germany",
+      "connectedVia": "Germany App Store"
+    },
+    {
+      "userId": "1391377297341562881",
+      "handle": "tinytoothdds",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1391554220973768711",
+      "handle": "itsanchover",
+      "label": "United States",
+      "connectedVia": "United States Android App"
+    },
+    {
+      "userId": "1391715496005824513",
+      "handle": "indiantechguide",
+      "label": "India",
+      "connectedVia": "India App Store"
+    },
+    {
+      "userId": "1392255185712422912",
+      "handle": "cdoombeard",
+      "label": "United States",
+      "connectedVia": "United States Android App"
+    },
+    {
+      "userId": "1392261039606190086",
+      "handle": "partymcflyx",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1392983814503337985",
+      "handle": "0xbabaa",
+      "label": "Austria",
+      "connectedVia": "Austria App Store"
+    },
+    {
+      "userId": "1393260139231289344",
+      "handle": "theonlydsc",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1393287208426082306",
+      "handle": "mostlypeaceful",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1393302579723968512",
+      "handle": "rob_zpe",
+      "label": "Australia",
+      "connectedVia": "Australia App Store"
+    },
+    {
+      "userId": "1393315761129725959",
+      "handle": "mahlknechta",
+      "label": "Argentina",
+      "connectedVia": "Argentina Android App"
+    },
+    {
+      "userId": "1393317064304119808",
+      "handle": "sonofaustria",
+      "label": "Austria",
+      "connectedVia": "Austria App Store"
+    },
+    {
+      "userId": "1393652910010118152",
+      "handle": "dumbbitchcap",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1394680198705123329",
+      "handle": "mazemoore",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1394725873652224003",
+      "handle": "dubzyonceagain",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
       "userId": "1395172327550341120",
       "handle": "akeideu",
       "label": "Spain",
@@ -86,6 +1298,12 @@
       "connectedVia": "United States App Store"
     },
     {
+      "userId": "1400208315938918405",
+      "handle": "lee__maxwell",
+      "label": "United States",
+      "connectedVia": "United States Android App"
+    },
+    {
       "userId": "1400663753176227844",
       "handle": "bratt_world",
       "label": "North America",
@@ -164,6 +1382,12 @@
       "connectedVia": "United States App Store"
     },
     {
+      "userId": "1406271556951719941",
+      "handle": "mavica81",
+      "label": "Argentina",
+      "connectedVia": "Argentina App Store"
+    },
+    {
       "userId": "1407063368062615552",
       "handle": "gerkensascha",
       "label": "Germany",
@@ -172,6 +1396,12 @@
     {
       "userId": "1407118665665888257",
       "handle": "doogadoo11",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1408600853930385414",
+      "handle": "morrigan_astro",
       "label": "United States",
       "connectedVia": "United States App Store"
     },
@@ -204,6 +1434,18 @@
       "handle": "rhodieman79",
       "label": "United States",
       "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1412006505910521856",
+      "handle": "i_kno_someone",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1412491640917331975",
+      "handle": "siyahsancakx",
+      "label": "Türkiye",
+      "connectedVia": "Web"
     },
     {
       "userId": "1412514486255112194",
@@ -434,6 +1676,12 @@
       "connectedVia": "Web"
     },
     {
+      "userId": "1427195280336637956",
+      "handle": "discoveryantai",
+      "label": "Hong Kong",
+      "connectedVia": "United States App Store"
+    },
+    {
       "userId": "1427361863830949908",
       "handle": "drjbhattacharya",
       "label": "United States",
@@ -462,6 +1710,12 @@
       "handle": "b_connerton",
       "label": "United States",
       "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1427816214093500417",
+      "handle": "patriarchat_pl",
+      "label": "Poland",
+      "connectedVia": "Poland Android App"
     },
     {
       "userId": "1427876816631468039",
@@ -536,6 +1790,12 @@
       "connectedVia": "United Kingdom Android App"
     },
     {
+      "userId": "1430650939665522692",
+      "handle": "tuitero_rafael",
+      "label": "Brazil",
+      "connectedVia": "Brazil App Store"
+    },
+    {
       "userId": "1430922604811063304",
       "handle": "bluebird0946371",
       "label": "United States",
@@ -546,6 +1806,18 @@
       "handle": "binarysurfer",
       "label": "United Kingdom",
       "connectedVia": "United Kingdom Android App"
+    },
+    {
+      "userId": "1431385986513125378",
+      "handle": "onchainrapist",
+      "label": "United Kingdom",
+      "connectedVia": "United Kingdom App Store"
+    },
+    {
+      "userId": "1431444908431249408",
+      "handle": "btcave1",
+      "label": "United States",
+      "connectedVia": "United States Android App"
     },
     {
       "userId": "1432014119931162629",
@@ -600,6 +1872,12 @@
       "handle": "starhootenberry",
       "label": "United States",
       "connectedVia": "United States Android App"
+    },
+    {
+      "userId": "1433589820773785606",
+      "handle": "coelhoclubes",
+      "label": "Brazil",
+      "connectedVia": "Brazil App Store"
     },
     {
       "userId": "1433787369271054339",
@@ -704,6 +1982,12 @@
       "connectedVia": "United States App Store"
     },
     {
+      "userId": "1439416945787510787",
+      "handle": "realtimsharp",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
       "userId": "1439876941377585153",
       "handle": "kyb762",
       "label": "United States",
@@ -724,6 +2008,12 @@
     {
       "userId": "1440726825471070210",
       "handle": "b1tuckercarlson",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1441087720055443464",
+      "handle": "drteufelsdrockh",
       "label": "United States",
       "connectedVia": "United States App Store"
     },
@@ -756,6 +2046,12 @@
       "handle": "resistthems",
       "label": "United States",
       "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1442069595687309316",
+      "handle": "uw_phoenix",
+      "label": "Czech Republic",
+      "connectedVia": "Czech Republic Android App"
     },
     {
       "userId": "1442238195387678721",
@@ -815,6 +2111,12 @@
       "userId": "1444747667033178120",
       "handle": "sxturnsx1",
       "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1444760227576881156",
+      "handle": "howthingswork_",
+      "label": "United Kingdom",
       "connectedVia": "United States App Store"
     },
     {
@@ -1016,6 +2318,18 @@
       "connectedVia": "Canada App Store"
     },
     {
+      "userId": "1452265457319284746",
+      "handle": "sandyofsuffolk",
+      "label": "United Kingdom",
+      "connectedVia": "Web"
+    },
+    {
+      "userId": "1452395891336298497",
+      "handle": "lulusez1",
+      "label": "United States",
+      "connectedVia": "Web"
+    },
+    {
       "userId": "1452660044101783554",
       "handle": "glasgowguy1974",
       "label": "United Kingdom",
@@ -1038,6 +2352,18 @@
       "handle": "platoonpod",
       "label": "United States",
       "connectedVia": "United Kingdom Android App"
+    },
+    {
+      "userId": "1453689549595582467",
+      "handle": "tirajnews",
+      "label": "Turkey",
+      "connectedVia": "Turkey App Store"
+    },
+    {
+      "userId": "1453833129609744384",
+      "handle": "dnapway",
+      "label": "Southeast Asia",
+      "connectedVia": "North America App Store"
     },
     {
       "userId": "1454231330556981255",
@@ -1364,6 +2690,12 @@
       "connectedVia": "United States Android App"
     },
     {
+      "userId": "1467288158530412549",
+      "handle": "crankyhankj",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
       "userId": "1467698301189476358",
       "handle": "myth_pilot",
       "label": "United States",
@@ -1466,6 +2798,12 @@
       "connectedVia": "United States App Store"
     },
     {
+      "userId": "1471182134001889281",
+      "handle": "egdm8z",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
       "userId": "1471404614889136128",
       "handle": "loxhaus",
       "label": "Germany",
@@ -1502,6 +2840,12 @@
       "connectedVia": "Ukraine App Store"
     },
     {
+      "userId": "1472942109548290048",
+      "handle": "danny28748565",
+      "label": "Europe",
+      "connectedVia": "Web"
+    },
+    {
       "userId": "1473079265595994117",
       "handle": "anarchocougar",
       "label": "United States",
@@ -1534,6 +2878,12 @@
     {
       "userId": "1474091860025122817",
       "handle": "shitpostgate",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    },
+    {
+      "userId": "1474105288693325830",
+      "handle": "grimcalls",
       "label": "United States",
       "connectedVia": "United States App Store"
     },
@@ -1650,1356 +3000,6 @@
       "handle": "becka_thompson",
       "label": "United States",
       "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1478591623516807171",
-      "handle": "francbelliqueux",
-      "label": "France",
-      "connectedVia": "France Android App"
-    },
-    {
-      "userId": "1478808044301606917",
-      "handle": "jirailita",
-      "label": "Germany",
-      "connectedVia": "Germany App Store"
-    },
-    {
-      "userId": "1478916929188470786",
-      "handle": "megamom1985",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1479157404533198851",
-      "handle": "10s_alternative",
-      "label": "Brazil",
-      "connectedVia": "Brazil Android App"
-    },
-    {
-      "userId": "1479385814299783170",
-      "handle": "theeonlymenace",
-      "label": "South Africa",
-      "connectedVia": "South Africa Android App"
-    },
-    {
-      "userId": "1479915145828585474",
-      "handle": "slumrna_dog",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1479983915737784320",
-      "handle": "chasedxpaper",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1480032787373690885",
-      "handle": "freereefills",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1480136860110364677",
-      "handle": "bvmorgenstern",
-      "label": "Germany",
-      "connectedVia": "Germany App Store"
-    },
-    {
-      "userId": "1480199691639873544",
-      "handle": "skooookum",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1480243434514440192",
-      "handle": "thetokenkeeper",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1480287490795880462",
-      "handle": "harisel57511397",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1480296283399196681",
-      "handle": "pawtriotsam920",
-      "label": "Costa Rica",
-      "connectedVia": "Costa Rica App Store"
-    },
-    {
-      "userId": "1480572185018261509",
-      "handle": "sewell_herb",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1480770984978391044",
-      "handle": "saca87716893",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1480926325091323913",
-      "handle": "revenant_mmxx",
-      "label": "United States",
-      "connectedVia": "United States Android App"
-    },
-    {
-      "userId": "1480927857631272972",
-      "handle": "venom1s",
-      "label": "India",
-      "connectedVia": "India Android App"
-    },
-    {
-      "userId": "1481241037226061827",
-      "handle": "peanut44546416",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1481409127544930306",
-      "handle": "_roscoesteele",
-      "label": "United States",
-      "connectedVia": "United States Android App"
-    },
-    {
-      "userId": "1481517438776840193",
-      "handle": "imisshitchslaps",
-      "label": "United Kingdom",
-      "connectedVia": "United Kingdom Android App"
-    },
-    {
-      "userId": "1481722880794808323",
-      "handle": "justjargons",
-      "label": "Africa",
-      "connectedVia": "North America App Store"
-    },
-    {
-      "userId": "1482027767562752008",
-      "handle": "ybobbjr",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1482224907702632449",
-      "handle": "suspectfed",
-      "label": "Australia",
-      "connectedVia": "Australia Android App"
-    },
-    {
-      "userId": "1482276294213742592",
-      "handle": "ottosonur",
-      "label": "Spain",
-      "connectedVia": "Netherlands Android App"
-    },
-    {
-      "userId": "1482775223414198273",
-      "handle": "reduxx",
-      "label": "North America",
-      "connectedVia": "East Asia Android App"
-    },
-    {
-      "userId": "1482896070577467392",
-      "handle": "chrisorzy",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1483392523599024131",
-      "handle": "alon_mizrahi",
-      "label": "North America",
-      "connectedVia": "North America Android App"
-    },
-    {
-      "userId": "1484688530072911875",
-      "handle": "bofrench",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1485068728412913666",
-      "handle": "interesting_ail",
-      "label": "United Kingdom",
-      "connectedVia": "Web"
-    },
-    {
-      "userId": "1485145172702683136",
-      "handle": "earthpassenger0",
-      "label": "Canada",
-      "connectedVia": "Canada App Store"
-    },
-    {
-      "userId": "1485689970593468416",
-      "handle": "therabbithole",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1486017329662423044",
-      "handle": "mylifcc",
-      "label": "United States",
-      "connectedVia": "Hong Kong App Store"
-    },
-    {
-      "userId": "1486101648619577347",
-      "handle": "kaynyne47",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1486473049146904576",
-      "handle": "interneth0f",
-      "label": "United Kingdom",
-      "connectedVia": "Web"
-    },
-    {
-      "userId": "1486963331688714241",
-      "handle": "james32980438",
-      "label": "United States",
-      "connectedVia": "Web"
-    },
-    {
-      "userId": "1487478385899192326",
-      "handle": "ralphkoeder",
-      "label": "Germany",
-      "connectedVia": "Germany Android App"
-    },
-    {
-      "userId": "1487519950994653185",
-      "handle": "randomrecruiter",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1487982479634059264",
-      "handle": "marcopie8",
-      "label": "Canada",
-      "connectedVia": "Canada Android App"
-    },
-    {
-      "userId": "1488119310337806336",
-      "handle": "raven_brah",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1488776085533868033",
-      "handle": "mmmm54382529",
-      "label": "Ireland",
-      "connectedVia": "Ireland Android App"
-    },
-    {
-      "userId": "1488789014660501506",
-      "handle": "spltn411",
-      "label": "Germany",
-      "connectedVia": "Germany App Store"
-    },
-    {
-      "userId": "1489956224577961993",
-      "handle": "anag2bgod",
-      "label": "Japan",
-      "connectedVia": "Japan App Store"
-    },
-    {
-      "userId": "1490023559334400006",
-      "handle": "x0phos",
-      "label": "Germany",
-      "connectedVia": "Germany Android App"
-    },
-    {
-      "userId": "1490174026559500289",
-      "handle": "jaycostausa",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1490816961529643010",
-      "handle": "thetrader_76",
-      "label": "Australia",
-      "connectedVia": "Australia App Store"
-    },
-    {
-      "userId": "1491172126426025990",
-      "handle": "einfach_ela_",
-      "label": "Germany",
-      "connectedVia": "Germany App Store"
-    },
-    {
-      "userId": "1491602451455111170",
-      "handle": "tykeynes",
-      "label": "North America",
-      "connectedVia": "North America Android App"
-    },
-    {
-      "userId": "1491602894478450689",
-      "handle": "vibinapu",
-      "label": "United States",
-      "connectedVia": "United States Android App"
-    },
-    {
-      "userId": "1491615865049075712",
-      "handle": "hubpointless",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1491694554843693056",
-      "handle": "x62904",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1491771410242490371",
-      "handle": "lostlorescholar",
-      "label": "United Kingdom",
-      "connectedVia": "United Kingdom Android App"
-    },
-    {
-      "userId": "1492092029609799680",
-      "handle": "qbccintegrity",
-      "label": "Australia",
-      "connectedVia": "Australia App Store"
-    },
-    {
-      "userId": "1492094296639614979",
-      "handle": "ixorapaveta",
-      "label": "Germany",
-      "connectedVia": "Germany App Store"
-    },
-    {
-      "userId": "1492112827192123392",
-      "handle": "dumandic",
-      "label": "Germany",
-      "connectedVia": "Germany App Store"
-    },
-    {
-      "userId": "1492293193790103554",
-      "handle": "arjunswritings",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1492601547984883715",
-      "handle": "repostemperor",
-      "label": "United States",
-      "connectedVia": "United States Android App"
-    },
-    {
-      "userId": "1492677599390322689",
-      "handle": "nocontextmemes",
-      "label": "United Kingdom",
-      "connectedVia": "United Kingdom App Store"
-    },
-    {
-      "userId": "1492764600063901702",
-      "handle": "huckovsky",
-      "label": "Poland",
-      "connectedVia": "Poland Android App"
-    },
-    {
-      "userId": "1492820556919549959",
-      "handle": "derganesha",
-      "label": "Europe",
-      "connectedVia": "Europe Android App"
-    },
-    {
-      "userId": "1492984572795097098",
-      "handle": "bird_extinction",
-      "label": "United States",
-      "connectedVia": "Web"
-    },
-    {
-      "userId": "1493086666084524034",
-      "handle": "adi_fications",
-      "label": "India",
-      "connectedVia": "India App Store"
-    },
-    {
-      "userId": "1493348370353639430",
-      "handle": "broganderss",
-      "label": "United States",
-      "connectedVia": "United States Android App"
-    },
-    {
-      "userId": "1493627566632099849",
-      "handle": "darkskepticuk",
-      "label": "United Kingdom",
-      "connectedVia": "United Kingdom Android App"
-    },
-    {
-      "userId": "1494025981912354817",
-      "handle": "wiebkemaravilha",
-      "label": "Germany",
-      "connectedVia": "Germany Android App"
-    },
-    {
-      "userId": "1494033632595349505",
-      "handle": "waywardrabbler",
-      "label": "United States",
-      "connectedVia": "United States Android App"
-    },
-    {
-      "userId": "1494215832217522177",
-      "handle": "daniel_gugger",
-      "label": "Switzerland",
-      "connectedVia": "Web"
-    },
-    {
-      "userId": "1494371650887950339",
-      "handle": "kkp8d",
-      "label": "Singapore",
-      "connectedVia": "China App Store"
-    },
-    {
-      "userId": "1494516479185801216",
-      "handle": "windpress",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1494706355638128646",
-      "handle": "the_kings_hall",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1495193307403665413",
-      "handle": "anarcho_cat",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1495398742857502720",
-      "handle": "arron_tk",
-      "label": "United Kingdom",
-      "connectedVia": "United Kingdom App Store"
-    },
-    {
-      "userId": "1495509603601338376",
-      "handle": "o1dga",
-      "label": "United States",
-      "connectedVia": "United States Android App"
-    },
-    {
-      "userId": "1495689509291311106",
-      "handle": "ofsymbols",
-      "label": "United Kingdom",
-      "connectedVia": "United Kingdom App Store"
-    },
-    {
-      "userId": "1495779018666348544",
-      "handle": "speaktruthandrh",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1495789061797203970",
-      "handle": "mw4liberty",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1496041442749390849",
-      "handle": "heilenderer",
-      "label": "Europe",
-      "connectedVia": "Europe Android App"
-    },
-    {
-      "userId": "1496160244858294275",
-      "handle": "herasympavlo",
-      "label": "Ukraine",
-      "connectedVia": "Ukraine App Store"
-    },
-    {
-      "userId": "1496192458811715594",
-      "handle": "fromkulak",
-      "label": "Canada",
-      "connectedVia": "Canada App Store"
-    },
-    {
-      "userId": "1496700370202079234",
-      "handle": "digitalfleurie",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1496718797478137856",
-      "handle": "quaintsockrug",
-      "label": "United Kingdom",
-      "connectedVia": "United Kingdom Android App"
-    },
-    {
-      "userId": "1496737000384344069",
-      "handle": "denche2005",
-      "label": "Spain",
-      "connectedVia": "Spain Android App"
-    },
-    {
-      "userId": "1496921813485776896",
-      "handle": "1no_aalsi_",
-      "label": "India",
-      "connectedVia": "India App Store"
-    },
-    {
-      "userId": "1497450880882200576",
-      "handle": "sandervagabond",
-      "label": "Australasia",
-      "connectedVia": "Australasia Android App"
-    },
-    {
-      "userId": "1497518123070676996",
-      "handle": "hauser_and",
-      "label": "Austria",
-      "connectedVia": "Web"
-    },
-    {
-      "userId": "1497623737729966080",
-      "handle": "raeubertochtah",
-      "label": "Europe",
-      "connectedVia": "Europe Android App"
-    },
-    {
-      "userId": "1497628932773924864",
-      "handle": "cloud1a7",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1497909829318459392",
-      "handle": "the_real_g_evil",
-      "label": "Sweden",
-      "connectedVia": "Germany Android App"
-    },
-    {
-      "userId": "1498032293671325699",
-      "handle": "anc_aesthetics",
-      "label": "North America",
-      "connectedVia": "North America App Store"
-    },
-    {
-      "userId": "1498637605868613636",
-      "handle": "mysterywn",
-      "label": "Spain",
-      "connectedVia": "Spain Android App"
-    },
-    {
-      "userId": "1498749212833501187",
-      "handle": "youngdave3397",
-      "label": "United States",
-      "connectedVia": "United States Android App"
-    },
-    {
-      "userId": "1498848962295468033",
-      "handle": "ecofascist07",
-      "label": "United States",
-      "connectedVia": "United States Android App"
-    },
-    {
-      "userId": "1498899238692036609",
-      "handle": "morriganreading",
-      "label": "West Asia",
-      "connectedVia": "North America App Store"
-    },
-    {
-      "userId": "1498935674912841729",
-      "handle": "missevenetwork",
-      "label": "Europe",
-      "connectedVia": "Europe App Store"
-    },
-    {
-      "userId": "1498973278744031232",
-      "handle": "warmonitor3",
-      "label": "United States",
-      "connectedVia": "United Kingdom App Store"
-    },
-    {
-      "userId": "1499378769588629508",
-      "handle": "paulmcq22734542",
-      "label": "United Kingdom",
-      "connectedVia": "United Kingdom Android App"
-    },
-    {
-      "userId": "1499396459011010560",
-      "handle": "wohlstandswal",
-      "label": "Germany",
-      "connectedVia": "Germany App Store"
-    },
-    {
-      "userId": "1499460382158725120",
-      "handle": "tokengremlin",
-      "label": "Brazil",
-      "connectedVia": "Brazil Android App"
-    },
-    {
-      "userId": "1499865883061239810",
-      "handle": "slatevictor",
-      "label": "United States",
-      "connectedVia": "United States Android App"
-    },
-    {
-      "userId": "1500198592744669184",
-      "handle": "alzbetasera",
-      "label": "Czech Republic",
-      "connectedVia": "Web"
-    },
-    {
-      "userId": "1501001317329694720",
-      "handle": "boobs_scary",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1501510150808551424",
-      "handle": "absolutememes7",
-      "label": "United Kingdom",
-      "connectedVia": "United Kingdom Android App"
-    },
-    {
-      "userId": "1501880871267315719",
-      "handle": "lexleyeee",
-      "label": "South Asia",
-      "connectedVia": "South Asia App Store"
-    },
-    {
-      "userId": "1502229954196553732",
-      "handle": "zentralev",
-      "label": "Germany",
-      "connectedVia": "Web"
-    },
-    {
-      "userId": "1502347524035776517",
-      "handle": "ela53887646",
-      "label": "Germany",
-      "connectedVia": "Germany Android App"
-    },
-    {
-      "userId": "1502580158330458115",
-      "handle": "mediterraneanae",
-      "label": "Europe",
-      "connectedVia": "Europe App Store"
-    },
-    {
-      "userId": "1502742488188170240",
-      "handle": "suspendedfe",
-      "label": "Germany",
-      "connectedVia": "Germany Android App"
-    },
-    {
-      "userId": "1502942681818935297",
-      "handle": "meelky_f",
-      "label": "Africa",
-      "connectedVia": "North America App Store"
-    },
-    {
-      "userId": "1503448759031812102",
-      "handle": "libertyhannes",
-      "label": "Germany",
-      "connectedVia": "Germany Android App"
-    },
-    {
-      "userId": "1503582202877120512",
-      "handle": "weirdlilguys",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1503641265048592387",
-      "handle": "filizankanews",
-      "label": "Poland",
-      "connectedVia": "Poland App Store"
-    },
-    {
-      "userId": "1503835657151692804",
-      "handle": "rangersbear55",
-      "label": "United Kingdom",
-      "connectedVia": "United Kingdom Android App"
-    },
-    {
-      "userId": "1504161444753022985",
-      "handle": "45kag1",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1504181287468339208",
-      "handle": "will_tanner_1",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1504199463732232204",
-      "handle": "golfdweeb",
-      "label": "Spain",
-      "connectedVia": "United Kingdom App Store"
-    },
-    {
-      "userId": "1504220114383638530",
-      "handle": "pixie1z",
-      "label": "United States",
-      "connectedVia": "United States Android App"
-    },
-    {
-      "userId": "1504221088712208396",
-      "handle": "pedrotgunderson",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1504227536099708935",
-      "handle": "redcolleen247",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1504553242625196039",
-      "handle": "michaelduffy4_4",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1504862286451810305",
-      "handle": "bigmusclesash",
-      "label": "United Kingdom",
-      "connectedVia": "United Kingdom App Store"
-    },
-    {
-      "userId": "1504926241144647688",
-      "handle": "damian173_",
-      "label": "United Kingdom",
-      "connectedVia": "United Kingdom App Store"
-    },
-    {
-      "userId": "1505417033336320001",
-      "handle": "schmvll",
-      "label": "United States",
-      "connectedVia": "United States Android App"
-    },
-    {
-      "userId": "1505495883953102848",
-      "handle": "f4styamal",
-      "label": "Europe",
-      "connectedVia": "Europe App Store"
-    },
-    {
-      "userId": "1506268943085887503",
-      "handle": "politlcsglobal",
-      "label": "United Kingdom",
-      "connectedVia": "United Kingdom App Store"
-    },
-    {
-      "userId": "1506396121693884419",
-      "handle": "axelgarciak",
-      "label": "United Kingdom",
-      "connectedVia": "United Kingdom Android App"
-    },
-    {
-      "userId": "1507266386913292292",
-      "handle": "pplwith1iq",
-      "label": "India",
-      "connectedVia": "India Android App"
-    },
-    {
-      "userId": "1507665571822903296",
-      "handle": "iamgettingwiser",
-      "label": "Germany",
-      "connectedVia": "Germany App Store"
-    },
-    {
-      "userId": "1507786638998470657",
-      "handle": "techykaptan",
-      "label": "India",
-      "connectedVia": "India Android App"
-    },
-    {
-      "userId": "1507984148027396096",
-      "handle": "red_velvet_esr",
-      "label": "United Kingdom",
-      "connectedVia": "United Kingdom App Store"
-    },
-    {
-      "userId": "1508195744397905920",
-      "handle": "0x44_",
-      "label": "United States",
-      "connectedVia": "United States Android App"
-    },
-    {
-      "userId": "1508741179923386371",
-      "handle": "paleogop",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1508775398288547847",
-      "handle": "ahern_doug",
-      "label": "North America",
-      "connectedVia": "North America App Store"
-    },
-    {
-      "userId": "1509195022125703183",
-      "handle": "statictheory",
-      "label": "Central Asia",
-      "connectedVia": "North America App Store"
-    },
-    {
-      "userId": "1509497802329669640",
-      "handle": "bobbyslaying",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1509626131229589509",
-      "handle": "jesperhensgens",
-      "label": "Portugal",
-      "connectedVia": "Netherlands App Store"
-    },
-    {
-      "userId": "1509683294174023684",
-      "handle": "shittycatfox",
-      "label": "United States",
-      "connectedVia": "United States Android App"
-    },
-    {
-      "userId": "1509726428895490059",
-      "handle": "droog87155134",
-      "label": "United States",
-      "connectedVia": "United States Android App"
-    },
-    {
-      "userId": "1509913938296639491",
-      "handle": "royalserf",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1510075405465792520",
-      "handle": "thalassathesea",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1510263990940753931",
-      "handle": "hundeschrotter",
-      "label": "Switzerland",
-      "connectedVia": "Switzerland Android App"
-    },
-    {
-      "userId": "1510309492319305736",
-      "handle": "michellerm68",
-      "label": "United States",
-      "connectedVia": "United States Android App"
-    },
-    {
-      "userId": "1511072157933182983",
-      "handle": "lauren_w67",
-      "label": "Africa",
-      "connectedVia": "Africa App Store"
-    },
-    {
-      "userId": "1511110094163001353",
-      "handle": "trad_west_",
-      "label": "Portugal",
-      "connectedVia": "Portugal Android App"
-    },
-    {
-      "userId": "1511268926990307331",
-      "handle": "riversorare",
-      "label": "United Kingdom",
-      "connectedVia": "United Kingdom App Store"
-    },
-    {
-      "userId": "1511372503758823430",
-      "handle": "finalcuttile",
-      "label": "United States",
-      "connectedVia": "United States Android App"
-    },
-    {
-      "userId": "1511435519086968834",
-      "handle": "danielstilwell",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1511598314982359044",
-      "handle": "chihhsintsai1",
-      "label": "Taiwan",
-      "connectedVia": "Taiwan Android App"
-    },
-    {
-      "userId": "1511739177871810562",
-      "handle": "0ldsch00l13",
-      "label": "United States",
-      "connectedVia": "Web"
-    },
-    {
-      "userId": "1512404500136742919",
-      "handle": "cyberphilos",
-      "label": "East Asia",
-      "connectedVia": "East Asia App Store"
-    },
-    {
-      "userId": "1512513380694773764",
-      "handle": "tomdickharryyy",
-      "label": "United Kingdom",
-      "connectedVia": "United Kingdom Android App"
-    },
-    {
-      "userId": "1512682935547277319",
-      "handle": "wuwei113",
-      "label": "North America",
-      "connectedVia": "North America App Store"
-    },
-    {
-      "userId": "1512862800661602314",
-      "handle": "tmanzii",
-      "label": "Africa",
-      "connectedVia": "Africa App Store"
-    },
-    {
-      "userId": "1512921503473582082",
-      "handle": "sameejo29",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1513053300559691782",
-      "handle": "twatterape",
-      "label": "United Kingdom",
-      "connectedVia": "United Kingdom Android App"
-    },
-    {
-      "userId": "1513192636609404933",
-      "handle": "sorsarna_n1",
-      "label": "Spain",
-      "connectedVia": "Spain Android App"
-    },
-    {
-      "userId": "1513407453899239425",
-      "handle": "alesae4",
-      "label": "United States",
-      "connectedVia": "United States Android App"
-    },
-    {
-      "userId": "1513705132063612928",
-      "handle": "mil37196166",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1514122931810586626",
-      "handle": "stupidneilagain",
-      "label": "United Kingdom",
-      "connectedVia": "United Kingdom App Store"
-    },
-    {
-      "userId": "1514274062255607812",
-      "handle": "darrelltalksfi",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1514284663657086977",
-      "handle": "primrose1582",
-      "label": "Japan",
-      "connectedVia": "Japan Android App"
-    },
-    {
-      "userId": "1514536620762054661",
-      "handle": "kathleen_tyson_",
-      "label": "United Kingdom",
-      "connectedVia": "United Kingdom App Store"
-    },
-    {
-      "userId": "1514537529713827840",
-      "handle": "farmer_christo",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1514660304583643137",
-      "handle": "_link_",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1515048998742425601",
-      "handle": "himanshustwts",
-      "label": "India",
-      "connectedVia": "India App Store"
-    },
-    {
-      "userId": "1515335776887877637",
-      "handle": "tech_and_crypto",
-      "label": "Germany",
-      "connectedVia": "Germany Android App"
-    },
-    {
-      "userId": "1515781648310161409",
-      "handle": "kevinvdahlgren",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1515865049985953797",
-      "handle": "hanshawnity",
-      "label": "United States",
-      "connectedVia": "United States Android App"
-    },
-    {
-      "userId": "1515968324307349507",
-      "handle": "thinkingjack67",
-      "label": "United States",
-      "connectedVia": "Web"
-    },
-    {
-      "userId": "1516232567556657156",
-      "handle": "brokenbritain0",
-      "label": "United Kingdom",
-      "connectedVia": "United Kingdom App Store"
-    },
-    {
-      "userId": "1516354435781636097",
-      "handle": "iloveubudweiser",
-      "label": "South Asia",
-      "connectedVia": "South Asia App Store"
-    },
-    {
-      "userId": "1516504540048240650",
-      "handle": "iamunrizzable",
-      "label": "North America",
-      "connectedVia": "North America App Store"
-    },
-    {
-      "userId": "1516541583361036295",
-      "handle": "hlibdoesgtm",
-      "label": "Norway",
-      "connectedVia": "Latvia App Store"
-    },
-    {
-      "userId": "1516757536267018246",
-      "handle": "conelfc",
-      "label": "United Kingdom",
-      "connectedVia": "United Kingdom App Store"
-    },
-    {
-      "userId": "1516908700748890113",
-      "handle": "ivanadgreco",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1517152342373658633",
-      "handle": "cryptoonlycoims",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1517208855863865345",
-      "handle": "pushing_pulling",
-      "label": "South Africa",
-      "connectedVia": "South Africa App Store"
-    },
-    {
-      "userId": "1517566303770497024",
-      "handle": "coolchaiquodi",
-      "label": "United States",
-      "connectedVia": "United States Android App"
-    },
-    {
-      "userId": "1517849260313698304",
-      "handle": "rabsbeats",
-      "label": "Ghana",
-      "connectedVia": "Ghana App Store"
-    },
-    {
-      "userId": "1517877798131703808",
-      "handle": "dagney_kavanagh",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1518571580753952768",
-      "handle": "benchm4de",
-      "label": "Poland",
-      "connectedVia": "Poland App Store"
-    },
-    {
-      "userId": "1518635524117831680",
-      "handle": "letsgobrandond4",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1518639439874072577",
-      "handle": "brandon_maly",
-      "label": "United States",
-      "connectedVia": "United States Android App"
-    },
-    {
-      "userId": "1518644583109910528",
-      "handle": "letsgobrando45",
-      "label": "Canada",
-      "connectedVia": "Canada App Store"
-    },
-    {
-      "userId": "1518669765455192066",
-      "handle": "therealjuzzo1",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1518675200363147265",
-      "handle": "meatheadmusings",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1518685771674181633",
-      "handle": "wolfbronsky",
-      "label": "United States",
-      "connectedVia": "United States Android App"
-    },
-    {
-      "userId": "1518688157847404544",
-      "handle": "cranky_md",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1518710409796231171",
-      "handle": "realpeterotten",
-      "label": "United States",
-      "connectedVia": "United States Android App"
-    },
-    {
-      "userId": "1518718332932923392",
-      "handle": "txevdad",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1518724913514762240",
-      "handle": "crwiley1962",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1518740455239962626",
-      "handle": "culperthethird",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1518780625808990209",
-      "handle": "shanprevails",
-      "label": "United States",
-      "connectedVia": "United States Android App"
-    },
-    {
-      "userId": "1518815025233768448",
-      "handle": "groypergreen07",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1518820186060574720",
-      "handle": "spacemonkey1964",
-      "label": "Spain",
-      "connectedVia": "Thailand Android App"
-    },
-    {
-      "userId": "1518825521387237376",
-      "handle": "joshua_the_car",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1518923766625099778",
-      "handle": "jacktogon",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1518940732115066880",
-      "handle": "freedomslc",
-      "label": "Canada",
-      "connectedVia": "Canada App Store"
-    },
-    {
-      "userId": "1518946235608141824",
-      "handle": "zohangermany",
-      "label": "Europe",
-      "connectedVia": "Europe Android App"
-    },
-    {
-      "userId": "1518964908829908992",
-      "handle": "daggerandbullet",
-      "label": "United States",
-      "connectedVia": "Web"
-    },
-    {
-      "userId": "1518970729185873920",
-      "handle": "oldirtyronin",
-      "label": "Europe",
-      "connectedVia": "Europe Android App"
-    },
-    {
-      "userId": "1518976946096459786",
-      "handle": "fiddlesworth_ii",
-      "label": "United States",
-      "connectedVia": "United States Android App"
-    },
-    {
-      "userId": "1519002649819025411",
-      "handle": "123koko_",
-      "label": "Germany",
-      "connectedVia": "Germany App Store"
-    },
-    {
-      "userId": "1519032870156877825",
-      "handle": "xenerx6",
-      "label": "United States",
-      "connectedVia": "United States Android App"
-    },
-    {
-      "userId": "1519037735096438786",
-      "handle": "anarchodarling",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1519073971827847170",
-      "handle": "jasondi89927728",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1519107560149856256",
-      "handle": "riseagainstevil",
-      "label": "United States",
-      "connectedVia": "United States Android App"
-    },
-    {
-      "userId": "1519115914804744198",
-      "handle": "iontecs_pemf",
-      "label": "United States",
-      "connectedVia": "Web"
-    },
-    {
-      "userId": "1519127491947819009",
-      "handle": "merikuh",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1519141755303702528",
-      "handle": "eversforgeworks",
-      "label": "United States",
-      "connectedVia": "United States Android App"
-    },
-    {
-      "userId": "1519246669409366017",
-      "handle": "haumdauchaamsee",
-      "label": "Germany",
-      "connectedVia": "Germany Android App"
-    },
-    {
-      "userId": "1519270171516489728",
-      "handle": "oluwasunkanmi0",
-      "label": "Africa",
-      "connectedVia": "North America App Store"
-    },
-    {
-      "userId": "1519334297970233344",
-      "handle": "thefoxessay",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1519335925951651840",
-      "handle": "joeinnfla",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1519385353660080129",
-      "handle": "prolotario1",
-      "label": "United States",
-      "connectedVia": "United States Android App"
-    },
-    {
-      "userId": "1519415945269231619",
-      "handle": "young_naeto",
-      "label": "Africa",
-      "connectedVia": "Africa App Store"
-    },
-    {
-      "userId": "1519417551092174850",
-      "handle": "digdeep1976",
-      "label": "United Kingdom",
-      "connectedVia": "United Kingdom Android App"
-    },
-    {
-      "userId": "1519519170198753285",
-      "handle": "goryphotos",
-      "label": "United Kingdom",
-      "connectedVia": "United Kingdom App Store"
-    },
-    {
-      "userId": "1519529688716115968",
-      "handle": "dvorstone",
-      "label": "United States",
-      "connectedVia": "United States Android App"
-    },
-    {
-      "userId": "1519671030389764096",
-      "handle": "pondebekkio",
-      "label": "Japan",
-      "connectedVia": "Japan App Store"
-    },
-    {
-      "userId": "1519699597651816448",
-      "handle": "mrmcrockin",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1519731564967567363",
-      "handle": "fred841199",
-      "label": "United States",
-      "connectedVia": "Germany Android App"
-    },
-    {
-      "userId": "1520029412540010496",
-      "handle": "alltheminds",
-      "label": "South Africa",
-      "connectedVia": "South Africa App Store"
-    },
-    {
-      "userId": "1520130560231981057",
-      "handle": "mikkiwillis",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1520192012665958400",
-      "handle": "tonymichaelx",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1520227228335882240",
-      "handle": "uglyhopkins",
-      "label": "United States",
-      "connectedVia": "United States App Store"
-    },
-    {
-      "userId": "1520294317037961217",
-      "handle": "michael951413",
-      "label": "United States",
-      "connectedVia": "United States Android App"
     }
   ]
 }
