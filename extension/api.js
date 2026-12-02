@@ -8,7 +8,13 @@ globalThis.X_API = (() => {
   const response=await fetch(origin+path,{method:body?'POST':'GET',credentials:'include',redirect:'error',signal:AbortSignal.timeout(15000),headers:{authorization:bearer,'x-csrf-token':csrf,'x-twitter-auth-type':'OAuth2Session','x-twitter-active-user':'yes',...(body?{'content-type':'application/x-www-form-urlencoded'}:{})},...(body?{body:body.toString()}:{})});
   if(!response.ok){if(response.status===429){await scheduleRateLimit(response);const error=Error('X returned HTTP 429');error.pause=true;error.rateLimited=true;throw error;}const e=new Error(`X returned HTTP ${response.status}`);e.pause=[429,401,403,404].includes(response.status);throw e;}
   const data=await response.json();
-  if(data.errors?.length){const e=new Error('X returned an API error ('+String(data.errors[0].code||'unknown')+').');e.pause=true;throw e;}
+  if(data.errors?.length){
+   const first=data.errors[0],rawCode=String(first.code??first.extensions?.code??'unknown'),code=/^[A-Za-z0-9_.-]{1,60}$/.test(rawCode)?rawCode:'unknown';
+   let detail=typeof first.message==='string'?first.message.replace(/[\x00-\x1F\x7F]/g,' ').replace(/\s+/g,' ').trim():'';
+   if(csrf?.length>=8)detail=detail.split(csrf).join('[redacted]');
+   detail=detail.split(bearer).join('[redacted]').replace(/Bearer\s+[^\s]+/gi,'Bearer [redacted]').slice(0,240);
+   const e=new Error('X returned an API error ('+code+')'+(detail?': '+detail:'.'));e.pause=true;throw e;
+  }
   return data;
  }
  async function lookup(origin,handle,csrf,queryId,expectedId){

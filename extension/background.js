@@ -1,4 +1,4 @@
-importScripts('geography.js','regions.js','rate-limit.js','api.js','mute-reconcile.js','mute-history.js','video-actions.js');
+importScripts('geography.js','regions.js','rate-limit.js','api.js','mute-reconcile.js','mute-history.js','video-actions.js','baseline-model.js','baseline-worker.js');
 // One writer across tabs. Persist before I/O: interrupted requests are not retried.
 let tail=Promise.resolve();
 chrome.runtime.onMessage.addListener((message,sender,reply)=>{
@@ -13,6 +13,12 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
  }
  if(sender.url?.split('#')[0]===chrome.runtime.getURL?.('options.html')&&message.type==='recheck-cached-account'){
   tail=tail.then(()=>recheckCachedAccount(message)).then(reply,error=>reply({error:error.message}));return true;
+ }
+ if(sender.url?.split('#')[0]===chrome.runtime.getURL?.('options.html')&&message.type==='export-location-baseline'){
+  tail=tail.then(async()=>{const sessions=await Promise.all(['https://x.com','https://twitter.com'].map(readSession));return {baseline:exportLocationBaseline(await chrome.storage.local.get(null),sessions.map(s=>s.viewer).filter(Boolean))};}).then(reply,error=>reply({error:error.message}));return true;
+ }
+ if(sender.url?.split('#')[0]===chrome.runtime.getURL?.('options.html')&&message.type==='retry-failed-lookups'){
+  tail=tail.then(()=>retryFailedLookups(message)).then(reply,error=>reply({error:error.message}));return true;
  }
  let origin;try{origin=new URL(sender.url).origin;}catch{return;}
  if(!['https://x.com','https://twitter.com'].includes(origin))return;
@@ -86,10 +92,12 @@ async function processEncounter(message,origin){
  if(!settings.enabled)return {disabled:true};
  const name=handle.toLowerCase(),key='accountId:'+userId;
  let record=(await chrome.storage.local.get(key))[key];
- if(!record){
+ const lookupJob=(await chrome.storage.local.get('pendingAccount:'+viewer+':'+userId))['pendingAccount:'+viewer+':'+userId];
+ const retryLookup=record?.status==='failed'&&lookupJob?.retryLookupAt>(record.checkedAt||0);
+ if(!record||retryLookup){
   if(settings.pauseReason)return {paused:settings.pauseReason};
   if(Date.now()<settings.nextRequestAt)return {retryAfter:settings.nextRequestAt-Date.now()};
-  record={userId,handle:name,status:'interrupted',label:'',checkedAt:Date.now(),error:'Lookup did not finish. Clear this entry to retry.'};
+  record={userId,handle:name,status:'interrupted',label:'',checkedAt:Math.max(Date.now(),lookupJob?.retryLookupAt||0),error:'Lookup did not finish. Clear this entry to retry.'};
   await chrome.storage.local.set({[key]:record,nextRequestAt:Date.now()+30000});
   try{Object.assign(record,await X_API.lookup(origin,name,csrf,settings.queryId,userId),{error:''});}
   catch(error){record.status=error.rateLimited?'rate-limited':'failed';record.error=error.message;if(error.pause)await chrome.storage.local.set({pauseReason:error.message});}
@@ -257,4 +265,24 @@ async function recheckCachedAccount(message){
  const key='pendingAccount:'+viewer+':'+userId,previous=data['mute:'+viewer+':'+userId];
  await chrome.storage.local.set({[key]:{...data[key],viewer,userId,handle:record.handle,origin,enqueuedAt:data[key]?.enqueuedAt||Date.now(),recheckAt:Math.max(Date.now(),(previous?.time||0)+1)}});
  await ensureAccountQueueAlarm();return {queued:true,message:'Queued for rule re-check. Request spacing and cooldowns still apply.'};
+}
+
+async function retryFailedLookups(message={}){
+ const {viewer,origin}=await historySession();if(message.viewer&&message.viewer!==viewer)throw Error('Sign in to the X account selected in this list first.');
+ const data=await chrome.storage.local.get(null);if(!data.enabled)throw Error('Enable Automatic muting before retrying lookups.');
+ if(message.userIds!==undefined&&(!Array.isArray(message.userIds)||message.userIds.some(id=>typeof id!=='string'||!/^\d{1,25}$/.test(id))))throw Error('Invalid target account IDs.');
+ const selected=message.userIds?new Set(message.userIds):null,updates={};let count=0,alreadyQueued=0,skipped=0;
+ for(const [key,record]of Object.entries(data)){
+  if(!key.startsWith('accountId:')||record?.status!=='failed'||record.userId!==key.slice(10)||!/^\d{1,25}$/.test(record.userId||'')||!/^[A-Za-z0-9_]{1,15}$/.test(record.handle||'')||selected&&!selected.has(record.userId))continue;
+  if(record.userId===viewer||data['allow:'+viewer+':'+record.userId]){skipped++;continue;}
+  const queueKey='pendingAccount:'+viewer+':'+record.userId,previous=data[queueKey];
+  if(previous?.retryLookupAt>(record.checkedAt||0)){alreadyQueued++;continue;}
+  updates[queueKey]={...previous,viewer,origin,userId:record.userId,handle:record.handle,enqueuedAt:previous?.enqueuedAt||Date.now(),retryLookupAt:Math.max(Date.now(),(record.checkedAt||0)+1)};count++;
+ }
+ // An explicit retry permits one new attempt after a non-rate-limit pause.
+ // Do not change the stored cooldown or the next allowed request time.
+ if(count&&data.pauseReason&&data.pauseReason!=='X returned HTTP 429'&&!(data.rateLimitUntil>Date.now()))updates.pauseReason='';
+ if(Object.keys(updates).length)await chrome.storage.local.set(updates);
+ if(count||alreadyQueued)await ensureAccountQueueAlarm();
+ return {queued:count,alreadyQueued,skipped,message:count+' failed lookup'+(count===1?'':'s')+' queued for one retry. '+(alreadyQueued?alreadyQueued+' already queued. ':'')+(skipped?skipped+' allowed/own accounts skipped. ':'')+'Successful cache entries remain unchanged; cooldowns and request spacing apply.'};
 }

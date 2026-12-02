@@ -23,11 +23,11 @@ After updating the files, reload the extension and refresh X tabs. No build or d
 - Review unexpected location labels and map them manually. Each distinct unaddressed label contributes one toolbar badge alert.
 - Import the signed-in account's muted list and distinguish verified tool actions, legacy/outside-tool mutes, and older records.
 
-Automatic muting and the photo menu default off. Link cleanup defaults on. No rules or account data are bundled.
+Automatic muting and the photo menu default off. Link cleanup defaults on. No personal rules or mute decisions are bundled. A shared directory of previously reported public account-location facts is included; recipients apply their own rules.
 
 ## Privacy
 
-See [PRIVACY.md](PRIVACY.md) for stored data, permissions, and network requests. This source distribution contains no browser profiles, cookies, personal account data, screenshots, or local rule exports. Tests use synthetic fixtures and do not contact X.
+See [PRIVACY.md](PRIVACY.md) for stored data, permissions, and network requests. This source distribution contains no browser profiles, cookies, private account data, screenshots, or local rule exports. The shared baseline contains public target-account IDs, handles and reported location labels. Tests use synthetic fixtures and do not contact X.
 
 ## Development
 
@@ -179,3 +179,39 @@ Identity bursts are batched into one feed scan, unchanged bindings do not rescan
 
 ## Kosovo supplement (1.20.3)
 Kosovo is a separate supplemental country/area entry under Southern Europe using UN statistical code 412. Rules for Kosovo and Serbia remain independent. No ISO 3166-1 code is assigned in the dataset for Kosovo, so ISO badges fall back to XX.
+
+
+## Shared location baseline (1.21)
+Rules → Shared location baseline provides a privacy-filtered export. It contains only numeric target IDs, display handles and the reported Account based in / Connected via labels from successful current-format lookups. The extension excludes known signed-in viewer IDs, personal mute decisions, allow exceptions, rules, errors and lookup timestamps. Export is local: no upload or telemetry occurs. Review the file before sharing it.
+
+Maintainers can package a reviewed export using `node tools/bundle-baseline.cjs PATH_TO_EXPORTED_JSON`, then bump the extension version and run the test suite. The bundled file is `extension/shared-baseline.json`. Version 1.21.1 includes 5,874 shared account-location records. These are previously reported labels, not guaranteed current locations.
+
+Packaged facts seed missing cache entries on installation/update without replacing locally observed results. With Automatic muting enabled, the default-on “Automatically queue bundled accounts matching my rules” option queues matching bundled IDs for the signed-in viewer. Local allow exceptions and own-account exclusions are honored. Disable this option to stop proactive baseline jobs; the cached facts can still be reused for accounts encountered normally. Matching uses the recipient's own rules and aliases. The baseline bypasses location lookups, not mute-state checks, mute requests, shared spacing or cooldowns. No personal mute list is imported. Reported locations can become outdated.
+
+
+## Retry failed location lookups (1.21.2)
+Rules → Lookup status & cache now has Retry failed lookups. Each failed row also offers Retry lookup rather than a rule-only recheck. Retries are persistent, deduplicated and scoped to the signed-in viewer, excluding own/Always allowed accounts. Successful, missing and unrelated cache entries are preserved. Failed records are replaced only when their queued retry actually starts; each explicit action permits one attempt. Request spacing and HTTP 429 cooldowns remain intact. An explicit retry can resume a non-rate-limit pause; if the request fails again, its new error remains visible. Successful retries proceed through normal rule evaluation and mute confirmation. GraphQL diagnostics now retain a bounded error code/message with known request credentials redacted; raw responses are not stored.
+
+
+## Country display regression fix (1.21.3)
+The rendered-identity scanner now deduplicates a handle only after a numeric account ID is found. An earlier avatar link without user data no longer prevents a later name link from supplying the identity needed by inline country badges and hover-card location details. Returning to an X tab also schedules an immediate identity/display refresh. Cached facts remain ID-bound; this does not add location requests or trust handles as cache keys.
+
+## Identity compatibility update (1.21.4)
+
+Recognizes typed Relay `User:` references attached to account fragments, including fragments nested in React children. Numeric account IDs remain the cache keys; malformed references, other object types and conflicting IDs are rejected. Reload the extension and refresh X tabs after updating.
+
+## Header layout update (1.21.5)
+
+Country badges sit beside the outer display-name wrapper in a single horizontal row, including when X nests the name in a column layout.
+
+## Profile popup compatibility (1.21.6)
+
+Cached location details also appear in the newer Base UI profile popup. Detection requires a matching @handle and profile link and excludes timeline posts.
+
+## Popup styling (1.21.7)
+
+Location labels and values stay on single rows, with smaller explanatory text. Long values use an ellipsis and expose the full value on hover.
+
+## Baseline packaging (1.21.8)
+
+The shared baseline is packaged as a local manifest plus files of up to 500 records under `extension/baseline/`. This keeps each data file manageable for review. The loader validates and combines all parts before updating the cache; no remote location requests are added.

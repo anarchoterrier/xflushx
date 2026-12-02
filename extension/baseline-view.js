@@ -1,0 +1,7 @@
+(() => {
+ const get=id=>document.getElementById(id);
+ async function refresh(){const data=await chrome.storage.local.get({useSharedBaseline:true,baselineBundledCount:0,baselineError:''});get('useSharedBaseline').checked=data.useSharedBaseline;get('baselineStatus').textContent=data.baselineError||data.baselineBundledCount+' account locations included in this release.';}
+ get('useSharedBaseline').onchange=()=>chrome.storage.local.set({useSharedBaseline:get('useSharedBaseline').checked,cacheResetAt:Date.now()});
+ get('exportBaseline').onclick=async()=>{const button=get('exportBaseline');button.disabled=true;try{const result=await chrome.runtime.sendMessage({type:'export-location-baseline'});if(!result||result.error)throw Error(result?.error||'No response from the extension.');const baseline=result.baseline;const url=URL.createObjectURL(new Blob([JSON.stringify(baseline,null,2)+'\n'],{type:'application/json'}));try{await chrome.downloads.download({url,filename:'xflushx-location-baseline.json',saveAs:true});get('baselineExportStatus').textContent=baseline.accounts.length+' location records exported. No mute decisions, rules, allow exceptions, viewer IDs, errors, or lookup dates included.';}finally{setTimeout(()=>URL.revokeObjectURL(url),30000);}}catch(error){get('baselineExportStatus').textContent=error.message;}finally{button.disabled=false;}};
+ chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local'&&['useSharedBaseline','baselineBundledCount','baselineError'].some(k=>k in changes))refresh();});refresh();
+})();

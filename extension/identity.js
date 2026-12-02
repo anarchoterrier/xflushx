@@ -2,11 +2,18 @@
 // Never infer a numeric user ID from a tweet ID or a profile URL.
 (() => {
  const learned=new Map();let searchCache=new WeakMap();
+ // Relay fragment references encode a typed object ID, not a tweet ID.
+ function referenceUserId(value){
+  if(typeof value!=='string'||value.length>80||!/^[A-Za-z0-9+/]+={0,2}$/.test(value)||typeof atob!=='function')return;
+  try{return atob(value).match(/^User:(\d{1,25})$/)?.[1];}catch{return;}
+ }
  function userIdentity(item){
   const handle=item.core?.screen_name||item.legacy?.screen_name||item.legacy?.core?.screen_name||item.screen_name;
-  const userId=item.rest_id||item.id_str;
+  const referenceId=referenceUserId(item.__id);
+  const userId=item.rest_id||item.id_str||referenceId;
   if(typeof handle!=='string'||!/^[A-Za-z0-9_]{1,15}$/.test(handle)||typeof userId!=='string'||!/^\d{1,25}$/.test(userId))return;
   if(item.rest_id&&item.id_str&&item.rest_id!==item.id_str)return;
+  if(referenceId&&referenceId!==userId)return;
   return {handle:handle.toLowerCase(),userId};
  }
  function publish(handle,userId){window.postMessage({source:'xlc-identity-v1',handle,userId},location.origin);}
@@ -48,7 +55,7 @@
    const item=stack.pop();if(!item||typeof item!=='object'||seen.has(item))continue;seen.add(item);
    const identity=userIdentity(item);
    if(identity?.handle===handle)ids.add(identity.userId);
-   for(const [key,child]of Object.entries(item))if(!['children','_owner','return','child','sibling','stateNode'].includes(key)&&child&&typeof child==='object')stack.push(child);
+   for(const [key,child]of Object.entries(item))if(!['_owner','__fragmentOwner','return','child','sibling','stateNode'].includes(key)&&child&&typeof child==='object')stack.push(child);
   }
   if(cacheable){if(!searchCache.has(value))searchCache.set(value,new Map());searchCache.get(value).set(handle,ids);}
   return ids;
@@ -83,8 +90,8 @@
   for(const link of document.querySelectorAll('[data-testid="User-Name"] a[href], [data-testid="UserName"] a[href], [data-testid="UserCell"] a[href], article a[href], [data-testid="UserAvatar-Container"] a[href]')){
    const url=new URL(link.href,location.href),match=url.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/?$/);
    if(url.origin!==location.origin||!match||!link.getClientRects().length)continue;
-   const handle=match[1].toLowerCase();if(scannedHandles.has(handle))continue;scannedHandles.add(handle);let node=link;const ids=new Set();
-   if(learned.has(handle)){publish(handle,learned.get(handle));continue;}
+   const handle=match[1].toLowerCase();if(scannedHandles.has(handle))continue;let node=link;const ids=new Set();
+   if(learned.has(handle)){scannedHandles.add(handle);publish(handle,learned.get(handle));continue;}
    const initialFiberKey=Object.keys(link).find(k=>k.startsWith('__reactFiber$'));
    let fiber=initialFiberKey&&link[initialFiberKey];
    for(let depth=0;fiber&&depth<25;depth++,fiber=fiber.return){
@@ -96,8 +103,9 @@
     for(const props of [propsKey&&node[propsKey],fiberKey&&node[fiberKey]?.memoizedProps])for(const id of findIds(props,handle))ids.add(id);
     if(node.matches('article,[data-testid="UserCell"]'))break;
    }
-   if(ids.size===1)window.postMessage({source:'xlc-identity-v1',handle,userId:[...ids][0]},location.origin);
+   if(ids.size===1){scannedHandles.add(handle);publish(handle,[...ids][0]);}
   }
  }
+ document.addEventListener?.('visibilitychange',()=>{if(!document.hidden){try{scan();}catch{}}});
  setInterval(()=>{try{scan();}catch{}},1500);
 })();

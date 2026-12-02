@@ -11,14 +11,19 @@
   const based=valid?code(record.label):'XX',via=valid?code(connectedLocation(record.connectedVia)):'XX';
   return {text:based+' / '+via,red:based==='XX'||via==='XX'||based!==via};
  }
- const hoverSelector='[data-testid="HoverCard"],[data-testid="UserHoverCard"],[data-testid="profile-hover-card"],#layers [role="tooltip"]';
+ const hoverSelector='[data-testid="HoverCard"],[data-testid="UserHoverCard"],[data-testid="profile-hover-card"],#layers [role="tooltip"],[data-base-ui-focusable][data-open][data-side]';
  function renderHoverCards(){
   for(const card of document.querySelectorAll(hoverSelector)){
    const kind=card.getAttribute?.('data-testid');
-   if(!['HoverCard','UserHoverCard','profile-hover-card'].includes(kind)&&card.getAttribute?.('role')!=='tooltip')continue;
+   const basePopup=typeof card.getAttribute==='function'&&card.getAttribute('data-base-ui-focusable')!==null&&card.getAttribute?.('data-open')!==null&&card.getAttribute?.('data-side')!==null;
+   if(basePopup&&card.closest?.('article'))continue;
+   if(!['HoverCard','UserHoverCard','profile-hover-card'].includes(kind)&&card.getAttribute?.('role')!=='tooltip'&&!basePopup)continue;
+   // Generic Base UI popups also serve other menus: require a visible
+   // @handle and a matching profile link before treating one as a card.
+   const popupHandles=basePopup?new Set([...card.querySelectorAll('span')].map(e=>e.textContent.trim().match(/^@([A-Za-z0-9_]{1,15})$/)?.[1]?.toLowerCase()).filter(Boolean)):null;
    let handle;
    for(const link of card.querySelectorAll('a[href]')){
-    try{const url=new URL(link.href,location.href),match=url.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/?$/);if(url.origin===location.origin&&match){handle=match[1].toLowerCase();break;}}catch{}
+    try{const url=new URL(link.href,location.href),match=url.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/?$/);if(url.origin===location.origin&&match&&(!popupHandles||popupHandles.has(match[1].toLowerCase()))){handle=match[1].toLowerCase();break;}}catch{}
    }
    const id=handle&&identities.get(handle),record=id&&records.get(id);
    let footer=card.querySelector('[data-xflushx-hover-details]');
@@ -31,15 +36,15 @@
    if(footer?.getAttribute('data-xflushx-hover-details')===signature)continue;
    if(!footer){footer=document.createElement('section');card.append(footer);}
    footer.setAttribute('data-xflushx-hover-details',signature);footer.setAttribute('aria-label','Cached account location details');
-   footer.style.cssText='padding:12px 16px 14px;border-top:1px solid color-mix(in srgb,currentColor 16%,transparent);color:inherit;font-family:'+family+';font-size:'+size+';line-height:'+lineHeight+';font-weight:400;';
+   footer.style.cssText='padding:12px 16px;box-sizing:border-box;min-width:0;border-top:1px solid color-mix(in srgb,currentColor 16%,transparent);color:inherit;font-family:'+family+';font-size:'+size+';line-height:'+lineHeight+';font-weight:400;';
    footer.replaceChildren();
-   const heading=document.createElement('div');heading.textContent='Location details · '+pair.text;heading.style.cssText='font-weight:700;margin-bottom:7px;'+(pair.red?'color:light-dark(#a92342,#ff9bab);':'');footer.append(heading);
+   const heading=document.createElement('div');heading.textContent='Location details · '+pair.text;heading.style.cssText='font-size:.9em;font-weight:650;line-height:1.35;margin-bottom:10px;'+(pair.red?'color:light-dark(#a92342,#ff9bab);':'');footer.append(heading);
    for(const [label,value]of [['Account based in',record.label||'Not provided'],['Connected via',record.connectedVia||(record.locationDataVersion===2?'Not provided':'Not yet checked')]]){
-    const row=document.createElement('div');row.style.cssText='display:grid;grid-template-columns:minmax(90px,1fr) minmax(0,1.6fr);gap:8px;margin-top:4px;';
-    const name=document.createElement('span');name.textContent=label;name.style.opacity='.7';
-    const text=document.createElement('strong');text.textContent=value;text.style.cssText='overflow-wrap:anywhere;font-weight:500;';row.append(name,text);footer.append(row);
+    const row=document.createElement('div');row.style.cssText='display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:baseline;column-gap:12px;margin-top:6px;font-size:.85em;line-height:1.4;min-width:0;';
+    const name=document.createElement('span');name.textContent=label;name.style.cssText='opacity:.65;white-space:nowrap;';
+    const text=document.createElement('strong');text.textContent=value;text.setAttribute('title',value);text.style.cssText='min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;';row.append(name,text);footer.append(row);
    }
-   const note=document.createElement('p');note.textContent='XX means no ISO country code: region, unknown, or unavailable.';note.style.cssText='margin:8px 0 0;opacity:.65;font:inherit;';footer.append(note);
+   const note=document.createElement('p');note.textContent='XX means no ISO country code: region, unknown, or unavailable.';note.style.cssText='margin:10px 0 0;opacity:.55;font-family:inherit;font-size:.72em;line-height:1.4;';footer.append(note);
   }
  }
  function placeRepostBadge(link,badge){
@@ -79,13 +84,18 @@
     badge=document.createElement('span');badge.setAttribute('data-xflushx-location','');
     // First name span contains the display name (including its emoji), while
     // verification and the @handle are later siblings in X's header layout.
-    const name=quote?.name||link.querySelector('span');
+    let name=quote?.name||link.querySelector('span');
+    // X can nest the name inside block/flex-column wrappers. Keep the
+    // badge beside that wrapper, rather than adding a second line inside it.
+    while(name?.parentElement&&name.parentElement!==link)name=name.parentElement;
     if(name)name.after(badge);else link.append(badge);
    }
+   link.style.display='inline-flex';link.style.flexDirection='row';
+   link.style.alignItems='center';link.style.flexWrap='nowrap';link.style.verticalAlign='middle';
    placeRepostBadge(link,badge);
    if(badge.textContent!==display.text)badge.textContent=display.text;
    const palette=display.red?'color:light-dark(#a92342,#ff9bab);background:rgba(231,68,85,.12);border:1px solid rgba(231,68,85,.22);':'color:inherit;background:color-mix(in srgb,currentColor 7%,transparent);border:1px solid color-mix(in srgb,currentColor 14%,transparent);';
-   badge.style.cssText='display:inline-flex;align-items:center;vertical-align:middle;font-weight:700;font-size:11px;line-height:16px;letter-spacing:.35px;padding:0 6px;border-radius:6px;margin-inline:5px 2px;white-space:nowrap;font-variant-numeric:tabular-nums;'+palette;
+   badge.style.cssText='display:inline-flex;flex-shrink:0;align-items:center;vertical-align:middle;font-weight:700;font-size:11px;line-height:16px;letter-spacing:.35px;padding:0 6px;border-radius:6px;margin-inline:5px 2px;white-space:nowrap;font-variant-numeric:tabular-nums;'+palette;
    const explanation='Account based in: '+(record.label||'not provided')+'; Connected via: '+(record.connectedVia||(record.locationDataVersion===2?'not provided':'not yet checked'))+'. XX means no ISO country code (region, unknown, or unavailable).';
    badge.removeAttribute?.('title');badge.setAttribute('aria-label',display.text+'. '+explanation);
   }
@@ -111,6 +121,7 @@
   }
   model.configure(config);scheduleRender();
  });
+ document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)scheduleRender();});
  setInterval(render,1500);
  // Native hover cards are short-lived: update on insertion, not just the poll.
  if(typeof MutationObserver!=='undefined'){

@@ -39,3 +39,7 @@ Share only the repository source. Do not add browser profile directories, local-
 
 
 The identity reader also inspects same-origin GraphQL responses that X already loads. It extracts numeric account IDs and handles in page memory to support detection and profile visits. Full response bodies, post text, messages, and request headers are not forwarded or persisted. This adds no identity-lookup network requests.
+
+
+## Optional sharing of account-location facts
+The location-baseline exporter writes a local JSON file containing only public target account IDs, handles and previously reported location/source labels. It excludes known viewer IDs, mute states, rules, exceptions, errors, dates and credentials. It does not upload the file. A maintainer can explicitly include a reviewed export in future releases, making those account-location associations public. Recipients use their own rules; the bundled directory contains no contributor mute decisions. Packaged baseline data is read from the extension itself, not fetched from a project server.

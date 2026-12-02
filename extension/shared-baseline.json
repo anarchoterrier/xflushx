@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "parts": [
+    "baseline/part-001.json",
+    "baseline/part-002.json",
+    "baseline/part-003.json",
+    "baseline/part-004.json",
+    "baseline/part-005.json",
+    "baseline/part-006.json",
+    "baseline/part-007.json",
+    "baseline/part-008.json",
+    "baseline/part-009.json",
+    "baseline/part-010.json",
+    "baseline/part-011.json",
+    "baseline/part-012.json"
+  ]
+}
