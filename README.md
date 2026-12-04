@@ -1,6 +1,6 @@
 # xflushx
 
-An independent Chrome extension for cleaning copied X/Twitter links, saving feed photos, videos and animations, and muting accounts using locally defined location rules.
+An independent Chrome extension for customizing the X/Twitter browsing experience: location mute rules, account insights, ad and autoplay controls, clean links, media actions and post screenshots.
 
 ## Install
 
@@ -24,6 +24,10 @@ After updating the files, reload the extension and refresh X tabs. No build or d
 - Import the signed-in account's muted list and distinguish verified tool actions, legacy/outside-tool mutes, and older records.
 
 Automatic muting and the photo menu default off. Link cleanup defaults on. No personal rules or mute decisions are bundled. A shared directory of previously reported public account-location facts is included; recipients apply their own rules.
+
+## Chrome Web Store preparation
+
+See [CHROME-WEB-STORE.md](CHROME-WEB-STORE.md) for draft listing text, permission explanations, submission tasks and remaining functional review items. These materials do not mean the extension has been submitted or approved.
 
 ## Privacy
 
@@ -239,3 +243,50 @@ The screenshot action matches native share-menu typography and spacing and has a
 ## Latest shared directory (1.24.4)
 
 This version bundles 6,298 public account-location records from the Dec 2, 2026 shareable export. The directory contains only numeric account IDs, handles, and reported Account based in / Connected via labels; it contains no contributor mute decisions, rules, allow exceptions or lookup timestamps.
+
+## Browsed-page discovery and country heat map (1.25.0)
+
+Enable Discover accounts while browsing in the toolbar popup, together with Mute by location, to include profile cards on X search and list pages. Only verified numeric IDs from already-loaded page data are queued. Scrolling brings further cards into view. No searches are launched automatically; the existing persistent queue, cached results and cooldowns apply. Disabling discovery stops collecting additional cards without deleting already-queued work. Normal timeline/post processing remains unchanged.
+
+Dashboard includes a local country heat map: confirmed muted accounts divided by encountered accounts for each country. Choose Account based in or Connected via. Broad region labels have independent leader-line callouts and never contribute to country shading. Untouched bundled records are excluded; historical locally looked-up accounts are included where viewer-specific encounter history was not available. Small countries/areas missing at the overview scale are listed below the map. All boundary shapes are bundled for offline use, derived from Natural Earth via world-atlas; see NOTICE.
+
+## Share row placement (1.25.1)
+
+The screenshot action is inserted alongside native menu rows instead of at the outer popup edge. Zero-padding wrappers no longer override its row padding, and the item keeps its intrinsic height.
+
+## Immediate map details and muted-account drill-downs (1.26.0)
+
+Country and region hover cards appear immediately with encountered/muted/unmuted counts, one-decimal mute percentages, Always allowed exceptions, matching-but-unconfirmed accounts, queued jobs, failed mute attempts and mute provenance. These are local metrics, with no hover-triggered requests. Chart location labels, map countries and region callouts open a searchable paginated list of matching muted accounts for the selected X viewer. Lists use the same grouping as the selected chart/map; map lists exclude untouched bundled entries.
+
+## Follower-based mute review (1.27.0)
+
+Muted accounts and location drill-down lists show cached follower counts with their last-observed date. Sort highest/lowest first or filter to 1,000+, 10,000+, 100,000+ or 1,000,000+ followers. Unknown values stay last and are excluded by minimum-count filters. The location popup defaults to highest first and includes Unmute & keep allowed actions; the main hierarchy retains its name/date grouping until a follower sort is selected, then orders each country group across mute dates.
+
+Counts are read from user objects X already loads and from existing location/mute-sync responses when supplied. No extra profile lookup or popularity service is called. Sync from X can populate available counts for existing mutes; missing values fill as accounts are encountered again. Metrics are keyed by permanent numeric ID, dated, and cached separately from locations. Popularity controls are for review and do not alter automatic mute rules.
+
+
+
+
+## Hidden ad spacing (1.28.3)
+
+Ad hiding also collapses a dedicated timeline cell (indexed list row or cellInnerDiv) when it contains only the detected ad. Zero height, padding and margins let X remeasure its virtualized row. Shared containers and neighboring posts are not repositioned. Disabling ad hiding or recycling a row into an organic post restores the cell.
+
+## Popup layout (1.28.4)
+
+The toolbar popup uses a 600-pixel two-column control grid with content-driven height. Notices, the rules button and save status span both columns. Additional controls wrap into new rows; natural browser scrolling remains available when content exceeds the popup viewport.
+
+## Virtualized ad wrapper sizing (1.28.5)
+
+Hidden ad rows and their dedicated inner wrappers now retain a one-pixel measurement instead of only forcing the outer row to zero. This removes inner padding/height from the virtualizer measurement path without changing X-owned transforms or total list height. The supplied live markup showed hidden rows still reserving 661/743 pixels. Live verification is still required to establish whether X updates its cached offsets. Original dimensions are restored on disable or row reuse.
+
+## Premium promotion hiding (1.28.6)
+
+Hide advertisements also hides the Subscribe to Premium card when its heading and same-origin /i/premium_sign_up link occur in the same card. Dedicated single-child wrappers collapse too; shared sidebar containers are preserved. Ordinary posts, dialogs and the Premium signup page are excluded. The setting restores cards when switched off.
+
+## Empty timeline placeholders (1.28.7)
+
+Hide advertisements also collapses an indexed timeline row containing exactly one empty flex-column DIV after a one-second recheck. The supplied markup contained a 400-pixel slot with no post or ad marker. Rows with content, nested elements, roles or busy indicators are excluded; new content and disabling the setting restore dimensions. A tiny nonzero measurement is retained for X virtualizer updates, which still require live verification.
+
+## On-demand follower review
+
+Refresh count beside an account in Muted accounts or a location detail list requests only that account’s current follower count. It verifies the returned numeric ID, updates the local count/date even if unchanged, and preserves the previous count on failure. The action uses the signed-in X session and shared request spacing/cooldowns; it never starts a bulk sweep or changes mutes. Counts and observation dates remain excluded from the bundled/exported account-location directory. Counts also fill normally when X provides them during browsing or location/mute-list responses.

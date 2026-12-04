@@ -1,0 +1,21 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const source=fs.readFileSync('tests/test-extension.cjs','utf8').split('(async()=>{')[0],harness=new Function('require',source+';return harness;')(require);
+(async()=>{
+ const h=harness();await vm.runInContext('tail',h.context);h.data['accountId:42']={userId:'42',handle:'example',status:'known',label:'India'};
+ h.data['profileStats:42']={userId:'42',followersCount:296,observedAt:100};let calls=0;
+ h.context.fetch=async url=>{calls++;assert.ok(url.startsWith('https://api.x.com/graphql/'));assert.equal(JSON.parse(new URL(url).searchParams.get('variables')).screenName,'example');return {ok:true,headers:{get:()=>null},json:async()=>({data:{user:{rest_id:'42',relationship_counts:{followers:296}}}})};};
+ const result=await h.context.refreshAccountFollowers({viewer:'99',userId:'42',handle:'ignored'});
+ assert.equal(result.followersCount,296);assert.ok(result.followersObservedAt>100,'explicit recheck updates observation date even if count unchanged');assert.equal(calls,1);assert.equal(h.data['accountId:42'].label,'India');assert.equal(h.data['mute:99:42'],undefined);
+ await assert.rejects(h.context.refreshAccountFollowers({viewer:'99',userId:'42'}),/Please wait/);assert.equal(calls,1);
+ await assert.rejects(h.context.refreshAccountFollowers({viewer:'88',userId:'42'}),/selected X account/);assert.equal(calls,1);
+ h.data.nextRequestAt=0;h.context.fetch=async()=>({ok:true,json:async()=>({data:{user:{rest_id:'43',relationship_counts:{followers:999}}}})});
+ await assert.rejects(h.context.refreshAccountFollowers({viewer:'99',userId:'42'}),/verify this profile/);assert.equal(h.data['profileStats:42'].followersCount,296);
+ h.data.nextRequestAt=0;h.context.fetch=async()=>({ok:false,status:429,headers:{get:n=>n==='retry-after'?'120':null}});
+ await assert.rejects(h.context.refreshAccountFollowers({viewer:'99',userId:'42'}),/429/);assert.ok(h.data.rateLimitUntil>Date.now());assert.equal(h.data['profileStats:42'].followersCount,296);
+ h.data.rateLimitUntil=0;h.data.pauseReason='';h.data.nextRequestAt=0;h.context.fetch=async()=>({ok:true,headers:{get:n=>({'x-rate-limit-limit':'150','x-rate-limit-remaining':'2','x-rate-limit-reset':String(Math.ceil((Date.now()+60000)/1000))})[n]??null},json:async()=>({data:{user:{rest_id:'42',relationship_counts:{followers:0}}}})});
+ assert.equal((await h.context.refreshAccountFollowers({viewer:'99',userId:'42'})).followersCount,0);assert.ok(h.data.nextRequestAt>Date.now()+55000,'quota reserve postpones subsequent requests');
+ const prefix=fs.readFileSync('tests/test-location-details.cjs','utf8').split('const body=')[0],E=new Function('require',prefix+'return E;')(require),cell=new E('td');let messages=0;
+ const c=vm.createContext({Intl,Date,document:{createElement:t=>new E(t)},chrome:{runtime:{sendMessage:async m=>{messages++;assert.equal(m.type,'refresh-follower-count');return {userId:'42',followersCount:123,followersObservedAt:Date.now()};}}}});
+ vm.runInContext(fs.readFileSync('extension/profile-stats.js','utf8'),c);c.renderFollowerCell(cell,{followersCount:null},{viewer:'99',userId:'42',handle:'example'});assert.equal(messages,0);await cell.children.find(n=>n.tag==='button').onclick();assert.equal(messages,1);assert.ok(cell.textContent.startsWith('123'));assert.ok(cell.textContent.includes('Observed'));
+ console.log('Explicit follower refresh: one request, ID verification, preserved cache/mutes, viewer and quota guards, date refresh and UI action passed.');
+})().catch(e=>{console.error(e);process.exitCode=1;});

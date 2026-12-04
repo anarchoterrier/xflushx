@@ -1,5 +1,5 @@
 (() => {
- const identities=new Map(),encountered=new Map(),queue=[],queued=new Set();let running=false,enabled=false;
+ const identities=new Map(),encountered=new Map(),queue=[],queued=new Set();let running=false,enabled=false,discoverBrowse=false;
  let scanScheduled=false;
  function scheduleScan(){if(typeof setTimeout!=='function'){scan();return;}if(scanScheduled)return;scanScheduled=true;setTimeout(()=>{scanScheduled=false;scan();},30);}
  function enqueue(userId){if(!queued.has(userId)){queued.add(userId);queue.push(userId);}}
@@ -18,17 +18,20 @@
  });
  const observer=new IntersectionObserver(entries=>{
   for(const entry of entries){if(!entry.isIntersecting)continue;
-   const link=entry.target,handle=link.dataset.xlcHandle,userId=identities.get(handle);
+   const link=entry.target;if(discoveryOnly.has(link)&&(!discoverBrowse||!discoveryPage())){observer.unobserve(link);watched.delete(link);continue;}const handle=link.dataset.xlcHandle,userId=identities.get(handle);
    if(!userId)continue;
    const first=!encountered.has(userId);encountered.set(userId,handle);
    if(enabled&&first)enqueue(userId);observer.unobserve(link);
   }
  });
- const watched=new WeakMap();
+ const watched=new WeakMap(),discoveryOnly=new WeakSet();
+ function discoveryPage(){return /^\/(?:search\/?|i\/lists\/\d+(?:\/(?:members|followers))?\/?)$/.test(location.pathname||'');}
  function scan(){
   if(document.hidden)return;
   if(!enabled)return;
-  for(const link of document.querySelectorAll('[data-testid="User-Name"] a[href], [data-testid="UserName"] a[href], [data-testid="UserCell"] a[href], article a[href], [data-testid="UserAvatar-Container"] a[href]')){
+  const regular=[...document.querySelectorAll('[data-testid="User-Name"] a[href], [data-testid="UserName"] a[href], [data-testid="UserCell"] a[href], article a[href], [data-testid="UserAvatar-Container"] a[href]')],links=new Set(regular);for(const link of regular)discoveryOnly.delete(link);
+  if(discoverBrowse&&discoveryPage())for(const link of document.querySelectorAll('main a[href]')){links.add(link);if(!regular.includes(link))discoveryOnly.add(link);}
+  for(const link of links){
    let url;try{url=new URL(link.href);}catch{continue;}
    if(url.origin!==location.origin)continue;
    const match=url.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/?$/);if(!match)continue;
@@ -54,10 +57,11 @@
    if(result?.retryAfter||result?.paused||result?.skipped)enqueue(userId);
   }catch{enqueue(userId);}finally{running=false;}
  }
- chrome.storage.local.get({enabled:false},s=>{enabled=s.enabled;scan();});
+ chrome.storage.local.get({enabled:false,discoverBrowse:false},s=>{enabled=s.enabled;discoverBrowse=s.discoverBrowse===true;scan();});
  chrome.storage.onChanged.addListener((changes,area)=>{
   if(area!=='local')return;
   if(changes.enabled)enabled=changes.enabled.newValue===true;
+  if(changes.discoverBrowse)discoverBrowse=changes.discoverBrowse.newValue===true;
   if(changes.rules||changes.enabled||changes.cacheResetAt||changes.locationAliases||changes.locationCustom||changes.missingLocationAction||changes.matchConnectedVia)for(const userId of encountered.keys())enqueue(userId);
   scan();
  });

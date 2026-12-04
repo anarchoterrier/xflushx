@@ -1,6 +1,13 @@
-importScripts('post-screenshot-worker.js','geography.js','regions.js','rate-limit.js','api.js','mute-reconcile.js','mute-history.js','video-actions.js','baseline-model.js','baseline-worker.js');
+importScripts('profile-stats.js','post-screenshot-worker.js','geography.js','regions.js','rate-limit.js','api.js','mute-reconcile.js','mute-history.js','video-actions.js','baseline-model.js','baseline-worker.js');
 // One writer across tabs. Persist before I/O: interrupted requests are not retried.
 let tail=Promise.resolve();
+// Retire the completed maintenance job without deleting collected follower facts.
+async function retireFollowerMaintenance(){
+ await chrome.alarms?.clear?.('xflushx-follower-backfill');
+ const data=await chrome.storage.local.get(null),keys=Object.keys(data).filter(key=>key.startsWith('followerBackfill:')||key==='lastFollowerViewer');
+ if(keys.length)await chrome.storage.local.remove(keys);
+}
+Promise.resolve().then(retireFollowerMaintenance).catch(()=>{});
 chrome.runtime.onMessage.addListener((message,sender,reply)=>{
  if(sender.url?.split('#')[0]===chrome.runtime.getURL?.('options.html')&&message.type==='sync-mutes'){
   tail=tail.then(()=>syncMutePage(message)).then(reply,error=>reply({error:error.message}));return true;
@@ -20,8 +27,12 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
  if(sender.url?.split('#')[0]===chrome.runtime.getURL?.('options.html')&&message.type==='retry-failed-lookups'){
   tail=tail.then(()=>retryFailedLookups(message)).then(reply,error=>reply({error:error.message}));return true;
  }
+ if(sender.url?.split('#')[0]===chrome.runtime.getURL?.('options.html')&&message.type==='refresh-follower-count'){
+  tail=tail.catch(()=>{}).then(()=>refreshAccountFollowers(message)).then(reply,error=>reply({error:error.message}));return true;
+ }
  let origin;try{origin=new URL(sender.url).origin;}catch{return;}
  if(!['https://x.com','https://twitter.com'].includes(origin))return;
+ if(message.type==='observe-followers'){queueFollowerObservations(message.accounts).then(reply,error=>reply({error:error.message}));return true;}
  if(['post-screenshot-asset','post-screenshot-save'].includes(message.type)){
   postScreenshotAction(message).then(reply,error=>reply({error:error.message}));return true;
  }
@@ -216,6 +227,9 @@ async function queuedEncounter(message,origin,fromDrain=false){
  const key='pendingAccount:'+viewer+':'+userId;
  const before=await chrome.storage.local.get(null);
  const existing=before[key];
+ // A real page encounter is distinct from a proactively seeded baseline job.
+ const seenKey='encounter:'+viewer+':'+userId;
+ if(!fromDrain&&!before[seenKey]&&userId!==viewer)await chrome.storage.local.set({[seenKey]:{userId,firstSeen:Date.now()}});
  if(!existing||existing.handle!==handle||existing.origin!==origin)await chrome.storage.local.set({[key]:{...existing,viewer,userId,handle,origin,enqueuedAt:existing?.enqueuedAt||Date.now()}});
  await ensureAccountQueueAlarm();
  if(!fromDrain){const data=await chrome.storage.local.get(null),first=orderedAccountQueue(data,viewer)[0];if(first&&first[0]!==key)return {queued:true};}
@@ -288,4 +302,18 @@ async function retryFailedLookups(message={}){
  if(Object.keys(updates).length)await chrome.storage.local.set(updates);
  if(count||alreadyQueued)await ensureAccountQueueAlarm();
  return {queued:count,alreadyQueued,skipped,message:count+' failed lookup'+(count===1?'':'s')+' queued for one retry. '+(alreadyQueued?alreadyQueued+' already queued. ':'')+(skipped?skipped+' allowed/own accounts skipped. ':'')+'Successful cache entries remain unchanged; cooldowns and request spacing apply.'};
+}
+
+// Explicit single-account review action; never starts a background profile sweep.
+async function refreshAccountFollowers(message){
+ if(typeof message.userId!=='string'||!/^\d{1,25}$/.test(message.userId)||typeof message.viewer!=='string'||!/^\d{1,25}$/.test(message.viewer))throw Error('Select a valid account and signed-in X viewer.');
+ const session=await historySession();if(session.viewer!==message.viewer)throw Error('Sign in to the selected X account first.');
+ await checkRateLimit();const data=await chrome.storage.local.get(null);if(data.pauseReason)throw Error('Requests paused: '+data.pauseReason);
+ if(data.nextRequestAt>Date.now())throw Error('Please wait until '+new Date(data.nextRequestAt).toLocaleTimeString()+' before refreshing another account.');
+ const handle=data['accountId:'+message.userId]?.handle||message.handle;
+ if(typeof handle!=='string'||!/^[A-Za-z0-9_]{1,15}$/.test(handle))throw Error('No current handle is available. Visit this account on X first.');
+ await chrome.storage.local.set({nextRequestAt:Date.now()+30000});
+ const result=await X_API.followerProfile(handle,session.csrf,message.userId);
+ await queueFollowerObservations([result],{force:true});const saved=await chrome.storage.local.get('profileStats:'+message.userId);
+ return {...result,followersObservedAt:saved['profileStats:'+message.userId]?.observedAt};
 }

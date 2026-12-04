@@ -1,7 +1,8 @@
 // Read identities from the user objects attached to rendered X components.
 // Never infer a numeric user ID from a tweet ID or a profile URL.
 (() => {
- const learned=new Map();let searchCache=new WeakMap();
+ const learned=new Map(),sentMetrics=new Map(),metricAttempts=new Map();let metricCandidates=new Map();let searchCache=new WeakMap(),discoverBrowse=false;
+ window.addEventListener?.('message',event=>{if(event.source===window&&event.origin===location.origin&&event.data?.source==='xlc-followers-request'){for(const [userId,followersCount]of sentMetrics)window.postMessage({source:'xlc-account-metrics-v1',userId,followersCount},location.origin);return;}if(event.source===window&&event.origin===location.origin&&event.data?.source==='xlc-feature-settings'&&typeof event.data.discoverBrowse==='boolean'){if(discoverBrowse===event.data.discoverBrowse)return;discoverBrowse=event.data.discoverBrowse;try{scan();}catch{}}});
  // Relay fragment references encode a typed object ID, not a tweet ID.
  function referenceUserId(value){
   if(typeof value!=='string'||value.length>80||!/^[A-Za-z0-9+/]+={0,2}$/.test(value)||typeof atob!=='function')return;
@@ -16,15 +17,25 @@
   if(referenceId&&referenceId!==userId)return;
   return {handle:handle.toLowerCase(),userId};
  }
+ function collectMetrics(item,bucket){
+  const identity=userIdentity(item),reference=referenceUserId(item.__id);
+  const userId=identity?.userId||reference||(item.__typename==='User'&&typeof item.rest_id==='string'&&/^\d{1,25}$/.test(item.rest_id)?item.rest_id:null);
+  if(!userId||item.rest_id&&item.rest_id!==userId||item.id_str&&item.id_str!==userId)return;
+  const values=[item.public_metrics?.followers_count,item.legacy?.followers_count,item.followers_count,item.relationship_counts?.followers_count,item.relationship_counts?.followers].filter(v=>v!==undefined&&v!==null);
+  if(!values.length||values.some(v=>typeof v!=='number'||!Number.isSafeInteger(v)||v<0)||new Set(values).size!==1)return;
+  if(!bucket.has(userId))bucket.set(userId,new Set());bucket.get(userId).add(values[0]);
+ }
+ function publishMetrics(bucket){for(const [userId,counts]of bucket){if(counts.size!==1)continue;const followersCount=[...counts][0];if(sentMetrics.get(userId)===followersCount)continue;sentMetrics.set(userId,followersCount);window.postMessage({source:'xlc-account-metrics-v1',userId,followersCount},location.origin);}}
  function publish(handle,userId){window.postMessage({source:'xlc-identity-v1',handle,userId},location.origin);}
  function learnResponse(data){
-  const stack=[data],seen=new Set(),bindings=new Map();let budget=100000;
+  const stack=[data],seen=new Set(),bindings=new Map(),metrics=new Map();let budget=100000;
   while(stack.length&&budget-->0){
    const item=stack.pop();if(!item||typeof item!=='object'||seen.has(item))continue;seen.add(item);
-   const identity=userIdentity(item);
+   collectMetrics(item,metrics);const identity=userIdentity(item);
    if(identity){const {handle:name,userId}=identity;if(!bindings.has(name))bindings.set(name,new Set());bindings.get(name).add(userId);}
    for(const child of Object.values(item))if(child&&typeof child==='object')stack.push(child);
   }
+  publishMetrics(metrics);
   for(const [handle,ids]of bindings)if(ids.size===1){const id=[...ids][0];learned.set(handle,id);publish(handle,id);}
  }
  function graphRequest(value){try{const u=new URL(value,location.href);return u.origin===location.origin&&u.pathname.startsWith('/i/api/graphql/');}catch{return false;}}
@@ -53,7 +64,7 @@
   const ids=new Set(),seen=new Set(),stack=[value];let budget=1200;
   while(stack.length&&budget-->0){
    const item=stack.pop();if(!item||typeof item!=='object'||seen.has(item))continue;seen.add(item);
-   const identity=userIdentity(item);
+   collectMetrics(item,metricCandidates);const identity=userIdentity(item);
    if(identity?.handle===handle)ids.add(identity.userId);
    for(const [key,child]of Object.entries(item))if(!['_owner','__fragmentOwner','return','child','sibling','stateNode'].includes(key)&&child&&typeof child==='object')stack.push(child);
   }
@@ -74,7 +85,7 @@
  }
  function scan(){
   if(document.hidden)return;
-  searchCache=new WeakMap();const scannedHandles=new Set();
+  searchCache=new WeakMap();metricCandidates=new Map();const scannedHandles=new Set();
   const profile=location.pathname?.match(/^\/([A-Za-z0-9_]{1,15})(?:\/(?:about|with_replies|media|highlights|articles))?\/?$/)?.[1]?.toLowerCase();
   if(profile&&learned.has(profile))publish(profile,learned.get(profile));
   else if(profile){
@@ -87,11 +98,12 @@
    }
    if(ids.size===1){const id=[...ids][0];learned.set(profile,id);publish(profile,id);}
   }
-  for(const link of document.querySelectorAll('[data-testid="User-Name"] a[href], [data-testid="UserName"] a[href], [data-testid="UserCell"] a[href], article a[href], [data-testid="UserAvatar-Container"] a[href]')){
+  const selector='[data-testid="User-Name"] a[href], [data-testid="UserName"] a[href], [data-testid="UserCell"] a[href], article a[href], [data-testid="UserAvatar-Container"] a[href]'+(discoverBrowse&&/^\/(?:search\/?|i\/lists\/\d+(?:\/(?:members|followers))?\/?)$/.test(location.pathname||'')?', main a[href]':'');
+  for(const link of document.querySelectorAll(selector)){
    const url=new URL(link.href,location.href),match=url.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/?$/);
    if(url.origin!==location.origin||!match||!link.getClientRects().length)continue;
    const handle=match[1].toLowerCase();if(scannedHandles.has(handle))continue;let node=link;const ids=new Set();
-   if(learned.has(handle)){scannedHandles.add(handle);publish(handle,learned.get(handle));continue;}
+   if(learned.has(handle)){scannedHandles.add(handle);const id=learned.get(handle);publish(handle,id);if(!sentMetrics.has(id)&&link.textContent?.trim()&&Date.now()-(metricAttempts.get(handle)||0)>30000){metricAttempts.set(handle,Date.now());elementIds(link,handle);}continue;}
    const initialFiberKey=Object.keys(link).find(k=>k.startsWith('__reactFiber$'));
    let fiber=initialFiberKey&&link[initialFiberKey];
    for(let depth=0;fiber&&depth<25;depth++,fiber=fiber.return){
@@ -105,6 +117,7 @@
    }
    if(ids.size===1){scannedHandles.add(handle);publish(handle,[...ids][0]);}
   }
+  publishMetrics(metricCandidates);
  }
  document.addEventListener?.('visibilitychange',()=>{if(!document.hidden){try{scan();}catch{}}});
  setInterval(()=>{try{scan();}catch{}},1500);

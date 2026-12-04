@@ -1,10 +1,15 @@
-// Read-only metrics from local records; no analytics or extra X requests.
-globalThis.dashboardMetrics=function(data,viewer,now=Date.now()){
- const model=createLocationModel();model.configure(data);
+// Shared mute state keeps chart totals and account drill-downs identical.
+globalThis.dashboardMuteState=function(data,viewer){
  const snapshot=data['muteSnapshot:'+viewer],importing=data['muteImport:'+viewer];
  const users=new Map((snapshot?.users||importing?.users||[]).map(u=>[u.userId,u]));
  const logs=new Map();
- for(const [key,log]of Object.entries(data)){const match=key.match(/^mute:(\d+):(\d+)$/);if(match?.[1]!==viewer)continue;logs.set(match[2],log);if(log.status==='muted'&&!(log.lastSeenUnmutedAt>log.time)&&(!snapshot||log.time>snapshot.completedAt))users.set(match[2],{userId:match[2],handle:log.handle});}
+ for(const [key,log]of Object.entries(data)){const match=key.match(/^mute:(\d+):(\d+)$/);if(match?.[1]!==viewer)continue;logs.set(match[2],log);if((!snapshot||Math.max(log.time||0,log.lastSeenUnmutedAt||0)>snapshot.completedAt)&&(log.status==='unmuted'||log.lastSeenUnmutedAt>log.time)){users.delete(match[2]);continue;}if(log.status==='muted'&&!(log.lastSeenUnmutedAt>log.time)&&(!snapshot||log.time>snapshot.completedAt))users.set(match[2],{userId:match[2],handle:log.handle});}
+ return {snapshot,importing,users,logs};
+};
+// Read-only metrics from local records; no analytics or extra X requests.
+globalThis.dashboardMetrics=function(data,viewer,now=Date.now()){
+ const model=createLocationModel();model.configure(data);
+ const {snapshot,importing,users,logs}=dashboardMuteState(data,viewer);
  const origins={verified:0,legacy:0,older:0,uncertain:0},countries=new Map(),regions=new Map();let located=0,mismatch=0,comparable=0;
  const days=[];for(let n=13;n>=0;n--){const d=new Date(now);d.setHours(0,0,0,0);d.setDate(d.getDate()-n);days.push({key:[d.getFullYear(),d.getMonth(),d.getDate()].join('-'),label:d.toLocaleDateString(undefined,{month:'short',day:'numeric'}),count:0});}
  const dayMap=new Map(days.map(d=>[d.key,d]));

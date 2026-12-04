@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "xflushx",
-  "version": "1.24.4",
-  "description": "Cleans copied X links and mutes accounts using locally cached country or region rules.",
+  "version": "1.29.1",
+  "description": "Customize your X feed with location mute rules, account insights, ad and autoplay controls, clean links, and media tools.",
   "background": {
     "service_worker": "background.js"
   },
@@ -11,7 +11,8 @@
     "https://twitter.com/*",
     "https://pbs.twimg.com/*",
     "https://video.twimg.com/*",
-    "https://cdn.syndication.twimg.com/*"
+    "https://cdn.syndication.twimg.com/*",
+    "https://api.x.com/*"
   ],
   "content_scripts": [
     {
@@ -46,7 +47,8 @@
         "country-labels.js",
         "hide-ads.js",
         "post-screenshot-render.js",
-        "post-screenshot.js"
+        "post-screenshot.js",
+        "follower-metrics.js"
       ],
       "run_at": "document_start"
     },

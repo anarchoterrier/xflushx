@@ -1,48 +1,75 @@
 # Privacy and data handling
 
-## Source distribution
+Last updated: Dec 4, 2026. Applies to the current xflushx source distribution.
 
-The repository ships executable source, geographic reference data, documentation, and synthetic tests. It does not include any actual user's rules, location cache, muted-account list, account IDs, session credentials, browser data, or screenshots.
+## What xflushx does
 
-The application-level bearer token in `extension/api.js` is shared X web-client configuration. It is not a personal credential. The extension obtains the current user's session information at runtime; no personal session values are embedded in this repository.
+xflushx is an independent extension for controlling the X/Twitter browsing experience: location-based mute rules, account review, ad hiding, autoplay control, clean copied links, media actions and post screenshots. It is not affiliated with or endorsed by X Corp. or Google.
 
-## Data stored locally at runtime
+## Data stored on your device
 
-Chrome's `storage.local` stores preferences, rules, mappings, numeric account IDs, display handles, reported locations and Connected via labels, lookup outcomes, review entries, mute action records, imported muted-account snapshots, and queue state. These records can identify accounts and should be treated as private if exported or copied. This browser storage is separate from the source directory.
+The extension uses Chrome storage.local for preferences; country/region rules and aliases; target account IDs and handles; X-reported Account based in and Connected via labels; lookup results and errors; follower counts and observation dates; mute/unmute action records; imported mute-list snapshots; Always allowed exceptions; encountered-account markers; and persistent queue, progress, failure and rate-limit information. Some records are associated with your signed-in numeric X account ID to keep different viewers' rules/actions separate. These records can identify accounts.
 
-The code explicitly reads the `ct0` session CSRF cookie and `twid` signed-in account ID cookie. Their values are not saved in the extension's local storage. Authenticated requests use the browser's existing cookies. The extension does not explicitly read the `auth_token` cookie.
+This storage is separate from the source directory. xflushx does not upload it to a maintainer server or use Chrome storage.sync to synchronize it. Public location labels can be inaccurate or stale; they do not establish nationality, physical location, VPN use or who operates an account. Follower counts are last observed, not live.
 
-## Network destinations
+## Session access
 
-- `x.com` and `twitter.com`: authenticated account/location lookups, mute-state checks, mute actions, and muted-list imports.
-- `pbs.twimg.com`: image retrieval or saving when a photo action is requested.
-- `cdn.syndication.twimg.com`: public metadata for the clicked post, only when needed to resolve a video or animation action; sent without cookies and not saved.
-- `video.twimg.com`: video and GIF-video retrieval or saving when a media action is requested. GIF encoding runs locally; converted GIF bytes are sent only through internal extension messaging to Chrome's download API.
+On permitted X/Twitter hosts, xflushx reads the ct0 CSRF cookie and twid signed-in account ID cookie at runtime. It does not explicitly read the auth_token cookie. Authenticated requests use the browser's existing session cookies. Cookie values and request authorization headers are not saved to extension storage or included in baseline exports. The signed-in numeric account ID can be retained as a viewer key in local records.
 
-There is no project-owned server, analytics endpoint, cloud cache, or telemetry. Links in documentation and the settings source attribution open only when chosen by the user.
+The shared web-client application token in extension/api.js is application configuration, not a contributor's personal login credential.
 
-## Permissions
+## Passive page processing and requested actions
 
-| Permission | Purpose |
+To identify rendered accounts and display country badges, xflushx inspects user objects attached to X components and user data in responses already loaded by X. The identity/metrics bridge forwards numeric IDs, handles and validated follower counts to the extension, not full responses, private messages or authorization headers. Optional discovery also processes account cards on search and list pages you browse; it does not launch searches autonomously.
+
+Automatic muting is off by default. When enabled, it uses your selected rules and the signed-in X session to perform location checks and mute matching accounts, including matching accounts from the bundled directory. Missing-location muting is a separate preference. Always allowed exceptions protect accounts from automatic muting; unmute is an explicit action. Changing rules or clearing local records does not undo existing X mutes.
+
+Follower counts are retained when present in account data X already loads or in normal location/mute-list responses. Numeric account IDs bind counts to the intended accounts. Passive collection does not make additional follower-profile requests. The explicit Refresh count button makes a single authenticated profile request for the selected account. It uses a cached/displayed handle, verifies the returned numeric ID, and stores the count and observation date locally. It does not start a bulk queue or change mute rules. Requests obey shared pacing/cooldowns; failure preserves the previous count. Counts support local sorting and review; no automatic exemption is based on popularity.
+
+Ad hiding and autoplay prevention process the current page locally. Link cleanup modifies copied X/Twitter URLs. The media menu defaults off; link cleanup, ad hiding and autoplay prevention default on. Browse discovery defaults off. These controls can be changed in the toolbar popup.
+
+## Network destinations and recipients
+
+- x.com and twitter.com: X receives authenticated account/location requests, mute-state checks, mute/unmute actions and muted-list imports. Ordinary profile links open X when selected.
+- api.x.com: X receives the selected screen name and request settings for an authenticated profile lookup only when Refresh count is clicked.
+- pbs.twimg.com: X's image service receives asset requests for user-requested image actions and screenshot rendering. Screenshot image fetches omit credentials.
+- video.twimg.com: X's media service receives requests to retrieve/save the selected video or animation.
+- cdn.syndication.twimg.com: X's public post-metadata service receives the selected post ID when needed to resolve a video/animation action; the metadata request omits credentials and is not retained as a cache record.
+
+Network services receive request information such as the connecting IP address. X's own handling of requests is governed by its policies. There is no xflushx-owned server, analytics endpoint, advertising service, remote rendering service or telemetry. The extension does not sell account records or send them to a maintainer. Documentation/source links open only when chosen. The map and packaged baseline load from bundled files.
+
+## Media, clipboard and screenshots
+
+Requested image/video downloads are saved using the browser's download facilities. GIF conversion and post PNG rendering run on the device. Screenshots process the selected post's visible author details, cached location labels, date, text and media previews. Post text/full rendered screenshots are not added to the location cache or uploaded to a rendering service. Copy actions write the selected image or link to the clipboard. Saved files and clipboard content remain under your control; sharing them is a separate action.
+
+## Bundled public account-location directory and optional export
+
+The repository and extension package include a directory of actual public target-account IDs, handles and previously reported location/source labels. This is intentionally distributed public data, not an export of contributors' rules, mute decisions, credentials or private messages. It may be outdated. It is enabled by default through Use shared baseline; recipients apply their own rules, and automatic muting remains off until enabled.
+
+The baseline export action creates a local JSON file containing those same four types of public facts. It excludes known viewer IDs, mute states, rules, exceptions, errors, dates, follower counts and credentials. It does not upload the file. If you send an export to a maintainer for inclusion in a release, its account-location associations become public when included. Exporting alone does not publish it.
+
+Source releases also contain executable code, geographic data, documentation and tests. They do not include contributors' browser profiles, session cookie values, personal rule exports or private mute histories.
+
+## Permissions and host access
+
+| Permission / access | Current use |
 | --- | --- |
-| Storage | Persist local preferences, rules, and account records |
-| Cookies | Read session CSRF and signed-in identity on permitted X hosts |
-| Downloads | Save an image when requested |
-| Clipboard write | Copy images and image links when requested |
-| Alarms | Continue queued imported-account location checks |
-| X/Twitter host access | Run page features and authenticated requests |
-| Image host access | Retrieve requested X media |
+| storage | Save preferences, local account facts, viewer-scoped actions/exceptions and persistent queues |
+| cookies | Read ct0 and twid on permitted X/Twitter hosts for the existing signed-in session |
+| downloads | Save requested images, videos, converted animations and post PNGs |
+| clipboardWrite | Write requested images and links to the clipboard |
+| alarms | Wake persistent lookup, mute, sync/reconciliation work; resume eligible work after cooldown/startup |
+| x.com / twitter.com content-script and host access | Apply page controls, detect account identities, render badges/menus and perform authenticated X operations |
+| api.x.com host access | Retrieve the selected account’s follower count on explicit request |
+| pbs.twimg.com / video.twimg.com host access | Retrieve requested image/video assets and screenshot media |
+| cdn.syndication.twimg.com host access | Resolve public metadata for the selected media action |
 
-## Before sharing files
+## Retention and controls
 
-Share only the repository source. Do not add browser profile directories, local-storage exports, HAR/network captures, cookies, screenshots of private data, or personal test fixtures. A `.gitignore` helps prevent accidental additions, but it does not remove files already committed. Browser runtime storage is not included in the repository.
+Local records remain until removed by applicable controls or browser extension-data removal. Lookup status & cache can clear one or all location lookup results; this is not a full reset of follower records, histories, exceptions, queues or packaged baseline files. 
 
+Disable automatic muting, discovery or page features through their controls; Uninstalling the extension normally removes its local extension storage, but not X-side mutes or files you downloaded/exported. Browser/profile backups and files you share must be managed separately. Do not share browser profiles, HAR captures, cookies or private diagnostic material publicly.
 
-The identity reader also inspects same-origin GraphQL responses that X already loads. It extracts numeric account IDs and handles in page memory to support detection and profile visits. Full response bodies, post text, messages, and request headers are not forwarded or persisted. This adds no identity-lookup network requests.
+## Chrome Web Store data-use commitments
 
-
-## Optional sharing of account-location facts
-The location-baseline exporter writes a local JSON file containing only public target account IDs, handles and previously reported location/source labels. It excludes known viewer IDs, mute states, rules, exceptions, errors, dates and credentials. It does not upload the file. A maintainer can explicitly include a reviewed export in future releases, making those account-location associations public. Recipients use their own rules; the bundled directory contains no contributor mute decisions. Packaged baseline data is read from the extension itself, not fetched from a project server.
-
-## User-requested post screenshots
-The share-menu screenshot action renders the selected visible post into a PNG on the device. It includes author details, locally cached location facts, the post date, text and media previews. Public image assets are fetched from pbs.twimg.com without credentials. The PNG is saved through the browser download dialog; post contents and rendered images are not uploaded to a rendering service or added to the location cache.
+xflushx uses accessed data only to provide its disclosed X browsing and account-review features. It does not use or transfer user data for advertising, data brokerage, creditworthiness or lending decisions. Its use of user data is intended to comply with the Chrome Web Store User Data Policy, including Limited Use requirements. This commitment is not a claim that Google has reviewed or approved the extension.

@@ -68,15 +68,20 @@
    const labels=[menu,...menu.querySelectorAll('[role="menuitem"],button,a,div,span')];
    const copyLabel=labels.slice().reverse().find(item=>/^copy\s+(?:post\s+)?link(?:\s+to\s+(?:this\s+)?post)?$/i.test(item.textContent.replace(/[\u200B-\u200D\uFEFF]/g,'').trim()));
    if(!copyLabel)continue;
-   let nativeItem=copyLabel.closest('[role="menuitem"],button,a')||copyLabel;
-   while(nativeItem.parentElement&&nativeItem.parentElement!==menu&&nativeItem.parentElement.textContent.trim()===copyLabel.textContent.trim())nativeItem=nativeItem.parentElement;
+   let nativeItem=copyLabel.closest('[role="menuitem"],button,a');
+   if(!nativeItem||!menu.contains(nativeItem)){
+    nativeItem=copyLabel;
+    for(let node=copyLabel.parentElement;node&&node!==menu;node=node.parentElement){if(node.querySelector('svg')){nativeItem=node;break;}}
+   }
+   const insertionTarget=nativeItem.parentElement&&menu.contains(nativeItem.parentElement)?nativeItem.parentElement:menu;
    const nativeStyle=typeof getComputedStyle==='function'?getComputedStyle(nativeItem):null;
    const textStyle=typeof getComputedStyle==='function'?getComputedStyle(copyLabel):null;
    const button=document.createElement('button');button.type='button';button.setAttribute('role','menuitem');button.setAttribute('data-xflushx-screenshot','');
    if(typeof nativeItem.className==='string')button.className=nativeItem.className;
    const family=textStyle?.fontFamily||'"TwitterChirp",-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif';
-   button.style.cssText='display:flex;align-items:center;box-sizing:border-box;width:100%;margin:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer;white-space:nowrap;';
-   button.style.padding=nativeStyle?.padding||'12px 16px';button.style.gap=nativeStyle?.columnGap&&nativeStyle.columnGap!=='normal'?nativeStyle.columnGap:'12px';
+   button.style.cssText='display:flex;align-items:center;box-sizing:border-box;width:100%;margin:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer;white-space:nowrap;flex-shrink:0;';
+   const nativePadding=nativeStyle?.padding;
+   button.style.padding=nativePadding&&nativePadding.split(/\s+/).some(value=>parseFloat(value)>0)?nativePadding:'12px 16px';button.style.gap=nativeStyle?.columnGap&&nativeStyle.columnGap!=='normal'?nativeStyle.columnGap:'12px';
    button.style.fontFamily=family;button.style.fontSize=textStyle?.fontSize||'15px';button.style.fontWeight=textStyle?.fontWeight||'700';button.style.lineHeight=textStyle?.lineHeight||'20px';button.style.fontStyle='normal';
    if(textStyle?.color)button.style.color=textStyle.color;
    const icon=xflushxMenuIcon('camera');
@@ -85,8 +90,8 @@
    const label=document.createElement('span');label.textContent='Screenshot this post';label.style.cssText='font:inherit;color:inherit;';button.append(icon,label);
    button.onmouseenter=()=>button.style.background='color-mix(in srgb,currentColor 7%,transparent)';button.onmouseleave=()=>button.style.background='transparent';
    const post=active.post,extractionError=active.error;
-   button.onclick=async event=>{event.preventDefault();event.stopPropagation();button.disabled=true;label.textContent='Creating PNG…';try{if(!post)throw Error(extractionError||'Could not read this post.');await screenshot({...post});label.textContent='PNG ready to save';}catch(error){label.textContent='Try screenshot again';button.disabled=false;button.title=error.message;const status=document.createElement('div');status.setAttribute('role','status');status.textContent=error.message;status.style.cssText='padding:8px 16px;max-width:280px;font-size:12px;color:inherit;';menu.append(status);}};
-   menu.append(button);
+   button.onclick=async event=>{event.preventDefault();event.stopPropagation();button.disabled=true;label.textContent='Creating PNG…';try{if(!post)throw Error(extractionError||'Could not read this post.');await screenshot({...post});label.textContent='PNG ready to save';}catch(error){label.textContent='Try screenshot again';button.disabled=false;button.title=error.message;const status=document.createElement('div');status.setAttribute('role','status');status.textContent=error.message;status.style.cssText='padding:8px 16px;max-width:280px;font-size:12px;color:inherit;';status.style.fontFamily=family;insertionTarget.append(status);}};
+   insertionTarget.append(button);
   }
  }
  function schedule(){if(scheduled)return;scheduled=true;setTimeout(()=>{scheduled=false;augment();},40);}
