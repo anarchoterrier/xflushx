@@ -31,3 +31,7 @@
 
 
 .follower-refresh{display:block;margin-top:6px;padding:4px 8px;font-size:11px;white-space:nowrap}.follower-cell small[role="status"]{max-width:230px;white-space:normal}
+
+button.dash-day{border:0;background:transparent;color:var(--text);padding:4px;min-width:0;border-radius:6px;cursor:pointer}button.dash-day:not(:disabled):hover{background:var(--hint)}button.dash-day:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}button.dash-day:disabled{opacity:.55;cursor:default}.dash-day-track{display:flex}.dash-day-track>span{display:block;width:100%;background:var(--blue);border-radius:5px 5px 0 0}.dash-chart-heading .follower-review{flex-wrap:wrap}#dashUndated{margin-top:16px}
+
+.no-location-settings{padding:20px;border-top:1px solid var(--border,#dce5ef)}.no-location-settings h3{margin:0 0 10px}.no-location-settings select{max-width:100%}

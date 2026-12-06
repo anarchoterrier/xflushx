@@ -6,6 +6,19 @@ globalThis.dashboardMuteState=function(data,viewer){
  for(const [key,log]of Object.entries(data)){const match=key.match(/^mute:(\d+):(\d+)$/);if(match?.[1]!==viewer)continue;logs.set(match[2],log);if((!snapshot||Math.max(log.time||0,log.lastSeenUnmutedAt||0)>snapshot.completedAt)&&(log.status==='unmuted'||log.lastSeenUnmutedAt>log.time)){users.delete(match[2]);continue;}if(log.status==='muted'&&!(log.lastSeenUnmutedAt>log.time)&&(!snapshot||log.time>snapshot.completedAt))users.set(match[2],{userId:match[2],handle:log.handle});}
  return {snapshot,importing,users,logs};
 };
+
+// Current mute membership and trustworthy recorded dates, shared by chart/detail.
+globalThis.recordedMuteDate=function(log){return log?.status==='muted'&&!(log.lastSeenUnmutedAt>log.time)&&Number.isFinite(log.time)&&log.time>0?log.time:null;};
+globalThis.muteDateActivity=function(data,viewer,period='14days',scope='verified',now=Date.now()){
+ const monthly=period==='year',length=monthly?12:period==='month'?30:period==='week'?7:14,buckets=[];
+ const today=new Date(now);today.setHours(0,0,0,0);
+ for(let offset=length-1;offset>=0;offset--){const start=new Date(today);if(monthly){start.setDate(1);start.setMonth(start.getMonth()-offset);}else start.setDate(start.getDate()-offset);const end=new Date(start);if(monthly)end.setMonth(end.getMonth()+1);else end.setDate(end.getDate()+1);
+  buckets.push({start:start.getTime(),end:Math.min(end.getTime(),now+1),count:0,label:start.toLocaleDateString('en-US',monthly?{month:'short',year:'numeric'}:{month:'short',day:'numeric'}),heading:start.toLocaleDateString('en-US',monthly?{month:'long',year:'numeric'}:{month:'short',day:'numeric',year:'numeric'})});
+ }
+ const {users,logs}=dashboardMuteState(data,viewer);let undated=0,total=0;
+ for(const [id]of users){const log=logs.get(id);if(scope==='verified'&&!(log?.status==='muted'&&log.source==='tool'&&!(log.lastSeenUnmutedAt>log.time)))continue;total++;const time=recordedMuteDate(log);if(time===null){undated++;continue;}if(time>now)continue;const bucket=buckets.find(b=>time>=b.start&&time<b.end);if(bucket)bucket.count++;}
+ return {buckets,undated,total,shown:buckets.reduce((n,b)=>n+b.count,0),verifiedOnly:scope==='verified'};
+};
 // Read-only metrics from local records; no analytics or extra X requests.
 globalThis.dashboardMetrics=function(data,viewer,now=Date.now()){
  const model=createLocationModel();model.configure(data);

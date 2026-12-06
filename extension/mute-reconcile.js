@@ -23,8 +23,8 @@ async function reconcileOneMute(){
   for(const origin of ['https://x.com','https://twitter.com']){
    const session=await readSession(origin);if(session.viewer!==viewer||!session.csrf)continue;
    await chrome.storage.local.set({nextRequestAt:Date.now()+30000});
-   try{const muted=await X_API.muteState(origin,userId,session.csrf);const current=await readSession(origin);if(current.viewer!==viewer)throw Error('Signed-in account changed during mute check.');await reconcileMuteState(viewer,userId,log,muted);}
-   catch(error){await chrome.storage.local.set({[key]:{...log,reconcileError:error.message,reconcileRetryAt:Date.now()+15*60000},...(error.pause?{pauseReason:error.message}:{})});}
+   try{const muted=await X_API.muteState(origin,userId,session.csrf,log.handle);const current=await readSession(origin);if(current.viewer!==viewer)throw Error('Signed-in account changed during mute check.');await reconcileMuteState(viewer,userId,log,muted);}
+   catch(error){if(error.accountUnavailable){await markAccountUnavailable(userId,log.handle,error);await chrome.storage.local.set({[key]:{...log,status:'unavailable',error:error.message}});return;}await chrome.storage.local.set({[key]:{...log,reconcileError:error.message,reconcileRetryAt:Date.now()+15*60000},...(error.pause?{pauseReason:error.message}:{})});}
    return;
   }
  }

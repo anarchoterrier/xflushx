@@ -31,7 +31,7 @@ async function queueSharedBaseline(){
  if((await chrome.storage.local.get(marker))[marker]===signature)return {queued:0};
  const data=await chrome.storage.local.get(null),updates={};LOCATIONS.configure(settings);let count=0;
  for(const [key,record]of Object.entries(data)){
-  if(!key.startsWith('accountId:')||record.source!=='bundled'||record.userId!==key.slice(10)||record.userId===viewer||data['allow:'+viewer+':'+record.userId])continue;
+  if(!key.startsWith('accountId:')||record.source!=='bundled'||data['accountAvailability:'+record.userId]||record.userId!==key.slice(10)||record.userId===viewer||data['allow:'+viewer+':'+record.userId])continue;
   if(!matchRecord(record,settings.rules,settings.matchConnectedVia))continue;
   const previous=data['mute:'+viewer+':'+record.userId];if(previous?.status==='muted'||previous&&!previous.rateLimited)continue;
   const queueKey='pendingAccount:'+viewer+':'+record.userId;if(data[queueKey])continue;

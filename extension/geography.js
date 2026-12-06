@@ -2194,7 +2194,7 @@ globalThis.GEOGRAPHY = [
     "id": "x-australasia",
     "label": "Australasia",
     "type": "region",
-    "parent": null,
+    "parent": "r009",
     "composite": [
       "r053"
     ],

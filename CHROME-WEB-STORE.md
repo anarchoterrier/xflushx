@@ -13,7 +13,7 @@ Detailed description:
 xflushx helps you customize your X/Twitter browsing experience and review the accounts in your feed.
 
 - Choose country/region mute rules using X-reported Account based in labels and, when enabled, Connected via labels.
-- Review cached account facts, follower counts, grouped mute history and local dashboards. Refresh a selected account’s follower count on demand. Unmute an account and keep it allowed as a local exception.
+- Review cached account facts, follower counts, grouped mute history and local dashboards. Missing counts are fetched automatically for processed accounts; refresh an individual count on demand. Unmute an account and keep it allowed as a local exception.
 - See cached country-code badges beside account names and location details in profile hover cards.
 - Hide marked advertisements and prevent videos from autoplaying.
 - Clean copied X links, use optional image/video/animation actions, and save a styled PNG of a selected post.
@@ -31,7 +31,7 @@ User control and review of the X/Twitter browsing experience: feed filtering, ac
 
 ## Permission justifications
 
-Use the permissions/host table in PRIVACY.md for individual dashboard fields. It describes current access; no broader or future permissions are requested here. Explicitly explain cookies as runtime access to ct0/twid for X-authenticated operations, not access to arbitrary websites or sale of credentials. Describe downloads as image/video/animation/PNG output, not merely images. Explain alarms as queue/cooldown and reconciliation wakeups. Explain api.x.com as an authenticated, explicit single-account follower refresh.
+Use the permissions/host table in PRIVACY.md for individual dashboard fields. It describes current access; no broader or future permissions are requested here. Explicitly explain cookies as runtime access to ct0/twid for X-authenticated operations, not access to arbitrary websites or sale of credentials. Describe downloads as image/video/animation/PNG output, not merely images. Explain alarms as queue/cooldown and reconciliation wakeups. Explain api.x.com as authenticated profile requests for missing-count enrichment, explicit individual refresh and ID-verified mute-state fallback.
 
 ## Data-disclosure worksheet
 
@@ -60,3 +60,5 @@ Install the ZIP with manifest.json at its root. Open X with a test account contr
 3. Security/permission review: verify message boundaries, credential handling and minimum host/permission scope for the exact submitted package. Current permissions are unchanged by this administrative update.
 
 Single-purpose acceptance and final dashboard disclosures remain review judgments, not verified outcomes. No feature removal is assumed necessary solely because several related X features exist.
+
+Update checker: api.github.com host access reads only the public xflushx manifest once daily or on user request. No remote code is executed; downloads and installation remain user initiated.

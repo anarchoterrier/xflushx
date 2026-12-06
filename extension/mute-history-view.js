@@ -18,7 +18,7 @@
   const snapshot=data['muteSnapshot:'+selectedViewer],importing=data['muteImport:'+selectedViewer],enrichment=data['muteEnrichment:'+selectedViewer];
   const users=new Map((snapshot?.users||importing?.users||[]).map(u=>[u.userId,{...u,listed:true}]));
   const logs=new Map();for(const [key,value]of Object.entries(data)){const m=key.match(/^mute:(\d+):(\d+)$/);if(m&&m[1]===selectedViewer){logs.set(m[2],value);if(value.status==='muted'&&(!snapshot||value.time>snapshot.completedAt)&&!users.has(m[2]))users.set(m[2],{userId:m[2],handle:value.handle,listed:false});}}
-  const body=get('mutedAccounts');body.replaceChildren();const groups=new Map();let tool=0,legacy=0,historical=0,uncertain=0;
+  const body=get('mutedAccounts');body.replaceChildren();const groups=new Map();let tool=0,legacy=0,historical=0,uncertain=0,shown=0;
   const sort=get('mutedFollowerSort')?.value||'name',minimum=get('mutedMinFollowers')?.value||'0';
   const review=reviewFollowerRows([...users.values()].map(user=>({...user,...accountFollowerStats(data,user.userId)})),sort,minimum);
   for(const user of review){
@@ -35,7 +35,7 @@
    else if(log?.source==='uncertain'){type='Muted — origin uncertain after prior attempt';uncertain++;}
    else if(log&&log.status!=='muted'){type='Uncertain — tool attempt';uncertain++;}
    else{type='Legacy / outside tool';legacy++;}
-   source.textContent=type;if(type==='Tool — verified'&&log.matchedRule)source.append(make('small','Rule: '+log.matchedRule+(log.matchedField?' · '+log.matchedField:'')));
+   if(!matchesMuteOrigin(type,get('mutedOriginFilter')?.value||'all'))continue;shown++;source.textContent=type;if(type==='Tool — verified'&&log.matchedRule)source.append(make('small','Rule: '+log.matchedRule+(log.matchedField?' · '+log.matchedField:'')));
    if(log?.attribution==='inferred-after-attempt')source.append(make('small','Tool credit: earlier attempt + confirmed muted state. Date is the attempt date.'));
    const dated=log?.status==='muted'&&!['legacy','uncertain'].includes(log.source)&&!(log.lastSeenUnmutedAt>log.time)&&Number.isFinite(log.time)&&log.time>0;
    const timestamp=dated?new Date(log.time):null;
@@ -69,7 +69,7 @@
   }
    body.append(originGroup);
   }
-  if(!review.length)body.append(make('p',users.size?'No muted accounts match this follower filter.':'Sync from X to load your existing mutes. Confirmed extension mutes also appear here automatically.'));
+  if(!shown)body.append(make('p',users.size?'No muted accounts match these filters.':'Sync from X to load your existing mutes. Confirmed extension mutes also appear here automatically.'));
   const allowed=get('allowedAccounts');allowed.replaceChildren();
   for(const [key,value]of Object.entries(data)){if(!key.startsWith('allow:'+selectedViewer+':'))continue;
    const row=make('p'),retry=make('button','Unmute again'),remove=make('button','Remove exception');
@@ -77,11 +77,12 @@
    retry.onclick=()=>act(retry,'protect-unmute',value);remove.onclick=()=>act(remove,'remove-protection',value);row.append(retry,remove);allowed.append(row);
   }
   if(!allowed.children.length)allowed.textContent='No exceptions saved.';
-  get('muteTotals').textContent=`${review.length} of ${users.size} accounts shown · ${tool} verified tool mutes · ${legacy} legacy / outside tool · ${historical} older tool records${uncertain?' · '+uncertain+' uncertain':''}`;
+  get('muteTotals').textContent=`${shown} of ${users.size} accounts shown · ${tool} verified tool mutes · ${legacy} legacy / outside tool · ${historical} older tool records${uncertain?' · '+uncertain+' uncertain':''}`;
   const progress=importing&&!importing.complete?`Sync incomplete: ${importing.users.length} accounts loaded. ${importing.error||'Click Sync from X to continue.'}`:snapshot?`Last complete sync: ${new Date(snapshot.completedAt).toLocaleString()}.`:'No complete list sync yet.';
   get('muteSyncStatus').textContent=progress+(enrichment?.pending?.length?` ${enrichment.pending.length} location checks queued; one account about every 30 seconds.`:'');
   get('locationCheckStatus').textContent=data.rateLimitUntil>Date.now()?'Cooling down until '+new Date(data.rateLimitUntil).toLocaleString()+'. Pending checks resume automatically.':data.pauseReason?'Paused: '+data.pauseReason+'. Open Lookup status & cache → Resume paused queue after fixing the issue.':enrichment?.lastError?'Last lookup: '+enrichment.lastError:enrichment?.pending?.length?'Keep this same X account signed in. Pending checks run in the background.':'No active location-check queue.';
  }
+ if(get('mutedOriginFilter'))get('mutedOriginFilter').onchange=render;
  if(get('mutedFollowerSort'))get('mutedFollowerSort').onchange=render;
  if(get('mutedMinFollowers'))get('mutedMinFollowers').onchange=render;
  get('muteViewer').onchange=()=>{selectedViewer=get('muteViewer').value;render();};

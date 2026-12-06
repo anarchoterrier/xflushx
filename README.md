@@ -154,7 +154,7 @@ Country-code badges no longer use a browser title tooltip. Cached Account based 
 ## Automatic rate-limit recovery (1.15)
 The extension continues collecting discovered account IDs into a local pending queue during a cooldown. The queue is deduplicated by signed-in account and permanent target ID, persists across background-worker/browser restarts, and resumes with the same X account signed in and Automatic muting enabled. Chrome must be running to process work. No new API lookups run during the cooldown.
 
-HTTP 429 responses use Retry-After and x-rate-limit-reset when available, with a small safety margin. Without server timing, the cooldown starts at 15 minutes and doubles for repeated limits, up to 24 hours; the backoff resets after a day without throttling. Account jobs are spaced at least 30 seconds apart (verification may require multiple requests within a job). Queue status shows the pending count and scheduled resume time. Old indefinite HTTP 429 pauses are upgraded automatically. Successful cached results remain; only explicitly rate-limited lookups retry automatically. Other failed/interrupted lookups and authentication pauses retain their existing manual recovery behavior.
+HTTP 429 responses use Retry-After and x-rate-limit-reset when available, with a small safety margin. Without server timing, the cooldown starts at 15 minutes and doubles for repeated limits, up to 24 hours; the backoff resets after a day without throttling. Location lookup pacing uses valid endpoint/daily quota headers with a five-second floor, 20% quota reserve and timing buffer; missing/malformed headers retain a 30-second fallback. Mute operations retain 30-second job spacing (verification may require multiple requests within a job). Queue status shows the pending count and scheduled resume time. Old indefinite HTTP 429 pauses are upgraded automatically. Successful cached results remain; only explicitly rate-limited lookups retry automatically. Other failed/interrupted lookups and authentication pauses retain their existing manual recovery behavior.
 
 
 ## Local dashboard (1.18)
@@ -290,3 +290,42 @@ Hide advertisements also collapses an indexed timeline row containing exactly on
 ## On-demand follower review
 
 Refresh count beside an account in Muted accounts or a location detail list requests only that account’s current follower count. It verifies the returned numeric ID, updates the local count/date even if unchanged, and preserves the previous count on failure. The action uses the signed-in X session and shared request spacing/cooldowns; it never starts a bulk sweep or changes mutes. Counts and observation dates remain excluded from the bundled/exported account-location directory. Counts also fill normally when X provides them during browsing or location/mute-list responses.
+
+## Flag emoji rendering
+
+Account display-name links render supported, isolated pairs of Unicode regional-indicator characters using locally bundled Twemoji flags. Ordinary ASCII letters and typed small caps are not converted. Runs containing more than two indicators, including USES and adjacent flags without a separator, are intentionally left unchanged. Runs split across nested text spans are checked as a whole; pairs split across separate text leaves are left unchanged. Existing emoji images and country-code badges are preserved. Original Unicode remains in the DOM for copying; no external image requests are made.
+
+## Date-based mute review
+
+Dashboard → Muted accounts by date switches between verified tool mutes and all currently recorded mutes. Choose year (12 calendar months including this month), month (30 days), 14 days or week (7 days). Click a nonempty date/month bar for a paginated account list with country/region filters, follower review and unmute actions. Undated mutes have a separate list. Dates use the local timezone and existing recorded mute/reconciled-attempt dates; no new X requests occur merely by viewing charts. This shows current mute membership, not a complete historical log of accounts later unmuted.
+
+## Adaptive location lookup pace
+
+Normal location queries and muted-list location enrichment read quota headers from their own endpoint. Valid available capacity can shorten the next lookup gap to five seconds; low capacity slows requests or waits until reset with a safety margin. Missing, malformed or expired headers keep the 30-second fallback. A five-second worker timer can service queued work while active; Chrome alarms recover sleeping workers, so actual throughput can be lower. HTTP 429 cooldowns are unchanged and cannot be shortened by this feature. Cache status shows the last observed pace and quota source. Follower requests and mute operations keep their separate existing guards; follower endpoint performance is not used to infer location capacity.
+
+## Reusing follower facts from existing requests
+
+Location, mute-list, mute/unmute and mute-state responses share a numeric-ID-validated follower collector. Counts are captured only when X actually supplies them; missing fields do not erase earlier observations, and conflicting/unsafe counts are ignored. This adds no profile requests. A mute recorded today may use an older or bundled location with no follower count. The location query does not explicitly request the separate profile query’s fields; Unknown can remain until X supplies metrics during browsing/actions or the user requests Refresh count.
+
+## Automatic missing follower counts
+
+After an account is processed by the location/rule pipeline or mute-location enrichment, an absent follower count queues a separate profile request. Known counts (including zero) are skipped; a persistent numeric-ID key deduplicates encounters across tabs and users. Counts arriving from ordinary responses cancel redundant queued work. This does not scan the entire cache on installation. Explicit Refresh count still requests a current value. Shared request slots serialize core and follower jobs, alternate their priority and honor X cooldowns; profile responses use their own quota headers, with a five-second floor and 30-second fallback. Network errors retry up to three times with backoff; account-specific failures are retained without endless re-queueing, and authentication/route errors pause follower work. Cache status reports pending counts and failures. Resume preserves quota deadlines. HTTP error messages now identify the failing operation; 404 is not treated as rate limiting.
+
+## Mute-state 404 fallback
+
+If friendships/show.json returns HTTP 404, the tool can read relationship_perspectives.muting from an ID-verified UserByScreenName profile response. A successful fallback is remembered locally, avoiding the failed route on later checks. Other errors do not silently switch transports. Preflight, post-write verification, unmute confirmation and reconciliation share this read path; absent, conflicting or mismatched state never counts as success. Profile counts in these responses are reused. Existing paused jobs require Resume after reloading; this does not assert that every account-specific 404 means the endpoint is globally retired.
+
+## Completed rule evaluations
+
+Repeat encounters reuse a compact per-viewer/account decision under the current location rules, aliases, custom locations, connection-source setting and missing-location action. Ordinary sightings do not recreate a completed queue entry. Rule changes, explicit rechecks/retries, changed cached location facts or local exception/mute-state changes invalidate the applicable decision. Cached accounts with no matching rule, a protected exception or an already recorded mute can settle locally even while network processing is paused. Existing redundant queue entries are pruned on restart/drain. Unfinished actions remain queued. This does not repeat valid location lookups or suppress the separate deduplicated missing-follower queue. The settings tab is titled xflushx — Settings & Dashboard.
+
+## Unavailable and changed-handle accounts
+
+Unavailable profiles and profiles that cannot be bound to the cached numeric ID receive a separate local availability record. Their last-known location remains cached; they are excluded from Needs attention and automatic mute/follower queues, without being counted as successfully muted. The UI distinguishes an X-reported unavailable profile from an unverified/changed handle and does not infer deletion from HTTP 404 alone. A mute-write 404 triggers an ID-verified profile check: only account-specific unavailability can leave the queue without a global pause; a valid profile or failed query transport preserves the endpoint error. Explicit Re-check rules allows a new attempt; a newly detected handle for the same numeric ID clears the stale availability record. Prior combined profile-ID failures and mute-target 404s migrate to unverified availability, preserving history; a matching most-recent account-specific pause can be cleared without bypassing cooldown deadlines.
+
+No location settings are inside Regions & countries, below the geography list. Cached missing-location accounts with an explicitly observed Government verification type have a separate government / gray-check group. Missing verification metadata stays unclassified. This does not exempt government accounts from your missing-location rule and makes no additional classification requests.
+
+## Update assistant
+The popup’s Check for updates button opens version information and step-by-step installation instructions. GitHub’s main-branch manifest is checked once daily, with catch-up on browser startup. Download and installation stay manual: replace the contents of the original extension folder, reload the existing installation, and refresh X. Do not remove the extension if you want to retain its local data.
+
+Muted-account lists and dashboard detail views include a Mute origin filter. Tool mutes — verified selects confirmed tool-attributed mutes; older records and other/uncertain origins can be reviewed separately. Origin filters combine with the existing search, location, date and follower controls.

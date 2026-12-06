@@ -16,7 +16,7 @@
   const model=createLocationModel();model.configure(data);
   const attentionResults=new Map();
   function computeAttentionRule(r){
-   if(!viewer||r.userId===viewer||isMuted(r)||data['allow:'+viewer+':'+r.userId])return null;
+   if(data['accountAvailability:'+r.userId]||!viewer||r.userId===viewer||isMuted(r)||data['allow:'+viewer+':'+r.userId])return null;
    if(r.status==='missing'&&data.missingLocationAction==='mute')return 'No location returned';
    for(const field of recordLocations(r)){
     if(field.field==='Connected via'&&data.matchConnectedVia===false)continue;
@@ -31,7 +31,7 @@
   const groups=new Map();
   for(const [key,r]of Object.entries(data)){
    if(!key.startsWith('accountId:')||(allowed&&!allowed.has(r.userId)))continue;
-   const label=r.label||(['failed','interrupted'].includes(r.status)?'Lookup failed / incomplete':'No location returned');
+   const type=data['accountType:'+r.userId];const label=(r.status==='missing'&&type?.userId===r.userId&&type.government===true?'No location returned · government / gray check':r.label)||(['failed','interrupted'].includes(r.status)?'Lookup failed / incomplete':'No location returned');
    if(!groups.has(label))groups.set(label,[]);groups.get(label).push(r);
   }
   document.getElementById('cacheScope').textContent='Account based in → Connected via → Accounts · red, struck-through handles are muted per the latest record or sync'+(viewer?' for account '+viewer:'. No signed-in-account mute records selected.')+(viewer?'.':'')+' Amber rows match current rules but have no confirmed mute or explicit allow exception.';
@@ -56,13 +56,13 @@
     const muted=isMuted(r),log=data[`mute:${viewer}:${r.userId}`],row=make('div',undefined,'cache-row'+(muted?' cache-muted':attention?' cache-attention':''));
     const name=make('button',r.handle?'@'+r.handle:r.userId,'cache-handle');name.setAttribute('aria-label','Inspect '+(r.handle||r.userId));name.onclick=()=>{const search=document.getElementById('cacheSearch');search.value=r.userId;search.oninput?.();};
     const exception=data[`allow:${viewer}:${r.userId}`],unmuted=log?.status==='unmuted'||log?.lastSeenUnmutedAt>log?.time;
-    const status=muted?'Muted':exception?.status==='unmuted'?'Unmuted · always allowed':exception?'Always allowed · unmute not confirmed':unmuted?'Unmuted':log?.status==='failed'?'Mute failed':log?.status==='interrupted'?'Mute interrupted':r.status==='failed'?'Lookup failed':r.status==='interrupted'?'Lookup interrupted':'No confirmed mute';
+    const availability=data['accountAvailability:'+r.userId];const status=availability?availability.label+(muted?' · last known muted':' · mute not confirmed'):muted?'Muted':exception?.status==='unmuted'?'Unmuted · always allowed':exception?'Always allowed · unmute not confirmed':unmuted?'Unmuted':log?.status==='failed'?'Mute failed':log?.status==='interrupted'?'Mute interrupted':r.status==='failed'?'Lookup failed':r.status==='interrupted'?'Lookup interrupted':'No confirmed mute';
     const pending=data['pendingAccount:'+viewer+':'+r.userId],rechecking=!!(pending?.recheckAt||pending?.retryLookupAt);
     row.append(name,make('span',attention?'Needs attention · '+(pending?'queued':'mute not confirmed'):rechecking?(pending?.retryLookupAt?'Location retry queued':'Queued for rule re-check'):status,'cache-state'));
     if(attention)row.setAttribute('aria-label','Needs attention: matches '+attention+'; mute not confirmed');
     const recheck=make('button',rechecking?'Queued':r.status==='failed'?'Retry lookup':'Re-check rules','cache-recheck');recheck.disabled=!viewer||rechecking;recheck.setAttribute('aria-label',(r.status==='failed'?'Retry location lookup for ':'Re-check mute rules for ')+(r.handle||r.userId));
     recheck.onclick=async()=>{recheck.disabled=true;const note=make('small','Checking rules…','cache-recheck-note');row.append(note);try{const result=await chrome.runtime.sendMessage(r.status==='failed'?{type:'retry-failed-lookups',viewer,userIds:[r.userId]}:{type:'recheck-cached-account',viewer,userId:r.userId});if(!result||result.error)throw Error(result?.error||'No response from the extension.');note.textContent=result.message;if(result.queued){recheck.textContent='Queued';}else recheck.disabled=false;}catch(error){note.textContent=error.message;recheck.disabled=false;}};row.append(recheck);
-    const error=exception?(exception.status==='failed'?exception.error:''):unmuted?r.error:log?.error||r.error;
+    const error=availability?availability.reason:exception?(exception.status==='failed'?exception.error:''):unmuted?r.error:log?.error||r.error;
     if(!muted&&error)row.append(make('small',error,'cache-error'));
     list.append(row);
    }
@@ -72,6 +72,6 @@
   }
   if(!groups.size)container.append(make('p',query?'No cached accounts match this search.':'No accounts cached yet.'));
  };
- chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local'&&Object.keys(changes).some(k=>k.startsWith('pendingAccount:')||k.startsWith('allow:')||k.startsWith('mute:')||k.startsWith('muteSnapshot:')||['lastMuteViewer','rules','enabled','locationAliases','locationCustom','missingLocationAction','matchConnectedVia'].includes(k)))globalThis.scheduleCacheRefresh?.();});
+ chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local'&&Object.keys(changes).some(k=>k.startsWith('accountType:')||k.startsWith('accountAvailability:')||k.startsWith('pendingAccount:')||k.startsWith('allow:')||k.startsWith('mute:')||k.startsWith('muteSnapshot:')||['lastMuteViewer','rules','enabled','locationAliases','locationCustom','missingLocationAction','matchConnectedVia'].includes(k)))globalThis.scheduleCacheRefresh?.();});
  document.getElementById('muteViewer')?.addEventListener('change',()=>globalThis.scheduleCacheRefresh?.());
 })();

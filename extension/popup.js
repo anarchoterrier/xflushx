@@ -10,3 +10,6 @@ chrome.action.getBadgeText({}).then(text=>{
  const notice=document.getElementById('reviewNotice');notice.hidden=!text;
  notice.textContent=text?`${text} location label${text==='1'?'':'s'} need review. Open Manage mute rules below.`:'';
 });
+
+document.getElementById('updates').onclick=()=>chrome.tabs.create({url:chrome.runtime.getURL('updates.html')});
+chrome.storage.local.get('extensionUpdate').then(d=>{const v=d.extensionUpdate?.version,own=chrome.runtime.getManifest().version;if(!v)return;const x=v.split('.').map(Number),y=own.split('.').map(Number);for(let i=0;i<4;i++){if((x[i]||0)===(y[i]||0))continue;if((x[i]||0)>(y[i]||0))document.getElementById('updateHint').textContent='New: '+v;break;}});

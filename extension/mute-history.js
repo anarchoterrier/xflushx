@@ -59,13 +59,14 @@ async function enrichOneMute(){
   const item=job.pending[0],key='accountId:'+item.userId;
   if(!data[key]){
    let record={...item,status:'interrupted',label:'',checkedAt:Date.now(),error:'Location import interrupted; clear lookup to retry.'};
-   await chrome.storage.local.set({[key]:record,nextRequestAt:Date.now()+30000});
+   await reserveLocationRequest({[key]:record});
    try{Object.assign(record,await X_API.lookup(job.origin,item.handle,session.csrf,data.queryId||X_API.defaultQuery,item.userId),{error:''});}
    catch(e){record.status=e.rateLimited?'rate-limited':'failed';record.error=e.message;if(e.pause)await chrome.storage.local.set({pauseReason:e.message});}
    await chrome.storage.local.set({[key]:record});
    const modelSettings=await chrome.storage.local.get({locationAliases:{},locationCustom:[]});LOCATIONS.configure(modelSettings);await catchLocation(record);
   }
-  if((await chrome.storage.local.get(key))[key]?.status==='rate-limited')return;
+  const record=(await chrome.storage.local.get(key))[key];if(['known','missing'].includes(record?.status))await queueMissingFollower({viewer:job.viewer,origin:job.origin,userId:item.userId,handle:item.handle});
+  if(record?.status==='rate-limited')return;
   job.pending.shift();job.lastAttemptAt=Date.now();job.lastError=(await chrome.storage.local.get(key))[key]?.error||'';await chrome.storage.local.set({[jobKey]:job});return;
  }
 }

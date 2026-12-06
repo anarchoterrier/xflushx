@@ -1,8 +1,8 @@
 // Read identities from the user objects attached to rendered X components.
 // Never infer a numeric user ID from a tweet ID or a profile URL.
 (() => {
- const learned=new Map(),sentMetrics=new Map(),metricAttempts=new Map();let metricCandidates=new Map();let searchCache=new WeakMap(),discoverBrowse=false;
- window.addEventListener?.('message',event=>{if(event.source===window&&event.origin===location.origin&&event.data?.source==='xlc-followers-request'){for(const [userId,followersCount]of sentMetrics)window.postMessage({source:'xlc-account-metrics-v1',userId,followersCount},location.origin);return;}if(event.source===window&&event.origin===location.origin&&event.data?.source==='xlc-feature-settings'&&typeof event.data.discoverBrowse==='boolean'){if(discoverBrowse===event.data.discoverBrowse)return;discoverBrowse=event.data.discoverBrowse;try{scan();}catch{}}});
+ const learned=new Map(),sentMetrics=new Map(),sentTypes=new Map(),metricAttempts=new Map();let metricCandidates=new Map();let searchCache=new WeakMap(),discoverBrowse=false;
+ window.addEventListener?.('message',event=>{if(event.source===window&&event.origin===location.origin&&event.data?.source==='xlc-followers-request'){for(const [userId,government]of sentTypes)window.postMessage({source:'xlc-account-type-v1',userId,government},location.origin);for(const [userId,followersCount]of sentMetrics)window.postMessage({source:'xlc-account-metrics-v1',userId,followersCount},location.origin);return;}if(event.source===window&&event.origin===location.origin&&event.data?.source==='xlc-feature-settings'&&typeof event.data.discoverBrowse==='boolean'){if(discoverBrowse===event.data.discoverBrowse)return;discoverBrowse=event.data.discoverBrowse;try{scan();}catch{}}});
  // Relay fragment references encode a typed object ID, not a tweet ID.
  function referenceUserId(value){
   if(typeof value!=='string'||value.length>80||!/^[A-Za-z0-9+/]+={0,2}$/.test(value)||typeof atob!=='function')return;
@@ -21,11 +21,13 @@
   const identity=userIdentity(item),reference=referenceUserId(item.__id);
   const userId=identity?.userId||reference||(item.__typename==='User'&&typeof item.rest_id==='string'&&/^\d{1,25}$/.test(item.rest_id)?item.rest_id:null);
   if(!userId||item.rest_id&&item.rest_id!==userId||item.id_str&&item.id_str!==userId)return;
+  const rawTypes=[item.verification?.verified_type,item.legacy?.verified_type,item.verified_type].filter(v=>typeof v==='string').map(v=>v.trim().toLowerCase());
+  if(rawTypes.length&&rawTypes.every(v=>['government','business','blue','none'].includes(v))){bucket.types??=new Map();if(!bucket.types.has(userId))bucket.types.set(userId,new Set());for(const type of rawTypes)bucket.types.get(userId).add(type==='government');}
   const values=[item.public_metrics?.followers_count,item.legacy?.followers_count,item.followers_count,item.relationship_counts?.followers_count,item.relationship_counts?.followers].filter(v=>v!==undefined&&v!==null);
   if(!values.length||values.some(v=>typeof v!=='number'||!Number.isSafeInteger(v)||v<0)||new Set(values).size!==1)return;
   if(!bucket.has(userId))bucket.set(userId,new Set());bucket.get(userId).add(values[0]);
  }
- function publishMetrics(bucket){for(const [userId,counts]of bucket){if(counts.size!==1)continue;const followersCount=[...counts][0];if(sentMetrics.get(userId)===followersCount)continue;sentMetrics.set(userId,followersCount);window.postMessage({source:'xlc-account-metrics-v1',userId,followersCount},location.origin);}}
+ function publishMetrics(bucket){for(const [userId,flags]of bucket.types||[]){if(flags.size!==1)continue;const government=[...flags][0];if(sentTypes.get(userId)===government)continue;sentTypes.set(userId,government);window.postMessage({source:'xlc-account-type-v1',userId,government},location.origin);}for(const [userId,counts]of bucket){if(counts.size!==1)continue;const followersCount=[...counts][0];if(sentMetrics.get(userId)===followersCount)continue;sentMetrics.set(userId,followersCount);window.postMessage({source:'xlc-account-metrics-v1',userId,followersCount},location.origin);}}
  function publish(handle,userId){window.postMessage({source:'xlc-identity-v1',handle,userId},location.origin);}
  function learnResponse(data){
   const stack=[data],seen=new Set(),bindings=new Map(),metrics=new Map();let budget=100000;
@@ -38,7 +40,7 @@
   publishMetrics(metrics);
   for(const [handle,ids]of bindings)if(ids.size===1){const id=[...ids][0];learned.set(handle,id);publish(handle,id);}
  }
- function graphRequest(value){try{const u=new URL(value,location.href);return u.origin===location.origin&&u.pathname.startsWith('/i/api/graphql/');}catch{return false;}}
+ function graphRequest(value){try{const u=new URL(value,location.href);return (u.origin===location.origin&&u.pathname.startsWith('/i/api/graphql/')||u.origin==='https://api.x.com'&&u.pathname.startsWith('/graphql/'));}catch{return false;}}
  // Observe only responses X already requested. No extra identity lookup,
  // request/header modification, credential capture, or stored response bodies.
  if(typeof window.fetch==='function'){

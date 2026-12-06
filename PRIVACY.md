@@ -8,7 +8,7 @@ xflushx is an independent extension for controlling the X/Twitter browsing exper
 
 ## Data stored on your device
 
-The extension uses Chrome storage.local for preferences; country/region rules and aliases; target account IDs and handles; X-reported Account based in and Connected via labels; lookup results and errors; follower counts and observation dates; mute/unmute action records; imported mute-list snapshots; Always allowed exceptions; encountered-account markers; and persistent queue, progress, failure and rate-limit information. Some records are associated with your signed-in numeric X account ID to keep different viewers' rules/actions separate. These records can identify accounts.
+The extension uses Chrome storage.local for preferences; country/region rules and aliases; target account IDs and handles; X-reported Account based in and Connected via labels; lookup results and errors; follower counts and observation dates; mute/unmute action records; imported mute-list snapshots; Always allowed exceptions; encountered-account markers; completed rule-evaluation decisions; and persistent queue, progress, failure and rate-limit information. Some records are associated with your signed-in numeric X account ID to keep different viewers' rules/actions separate. These records can identify accounts.
 
 This storage is separate from the source directory. xflushx does not upload it to a maintainer server or use Chrome storage.sync to synchronize it. Public location labels can be inaccurate or stale; they do not establish nationality, physical location, VPN use or who operates an account. Follower counts are last observed, not live.
 
@@ -24,14 +24,14 @@ To identify rendered accounts and display country badges, xflushx inspects user 
 
 Automatic muting is off by default. When enabled, it uses your selected rules and the signed-in X session to perform location checks and mute matching accounts, including matching accounts from the bundled directory. Missing-location muting is a separate preference. Always allowed exceptions protect accounts from automatic muting; unmute is an explicit action. Changing rules or clearing local records does not undo existing X mutes.
 
-Follower counts are retained when present in account data X already loads or in normal location/mute-list responses. Numeric account IDs bind counts to the intended accounts. Passive collection does not make additional follower-profile requests. The explicit Refresh count button makes a single authenticated profile request for the selected account. It uses a cached/displayed handle, verifies the returned numeric ID, and stores the count and observation date locally. It does not start a bulk queue or change mute rules. Requests obey shared pacing/cooldowns; failure preserves the previous count. Counts support local sorting and review; no automatic exemption is based on popularity.
+Follower counts are retained when present in account data X already loads or in normal location, mute-list, mute/unmute or mute-state responses. Numeric account IDs bind counts to the intended accounts. Passive collection does not make additional follower-profile requests. Separately, when an account processed by the location/rule or mute-location pipeline has no cached count, a persistent local queue makes an authenticated profile request. It stores pending IDs/handles, attempt/lease/retry state and failure messages locally; known counts are skipped, repeated requests are deduplicated and request spacing/quota cooldowns apply. It does not sweep every cached account on installation. The explicit Refresh count button makes a single authenticated profile request for the selected account. It uses a cached/displayed handle, verifies the returned numeric ID, and stores the count and observation date locally. It does not start a bulk queue or change mute rules. Requests obey shared pacing/cooldowns; failure preserves the previous count. Counts support local sorting and review; no automatic exemption is based on popularity.
 
 Ad hiding and autoplay prevention process the current page locally. Link cleanup modifies copied X/Twitter URLs. The media menu defaults off; link cleanup, ad hiding and autoplay prevention default on. Browse discovery defaults off. These controls can be changed in the toolbar popup.
 
 ## Network destinations and recipients
 
 - x.com and twitter.com: X receives authenticated account/location requests, mute-state checks, mute/unmute actions and muted-list imports. Ordinary profile links open X when selected.
-- api.x.com: X receives the selected screen name and request settings for an authenticated profile lookup only when Refresh count is clicked.
+- api.x.com: X receives the selected screen name and request settings for an authenticated profile lookup when missing counts are automatically enriched, Refresh count is clicked, or the profile query is needed to verify mute/unmute state after the legacy state endpoint returns 404.
 - pbs.twimg.com: X's image service receives asset requests for user-requested image actions and screenshot rendering. Screenshot image fetches omit credentials.
 - video.twimg.com: X's media service receives requests to retrieve/save the selected video or animation.
 - cdn.syndication.twimg.com: X's public post-metadata service receives the selected post ID when needed to resolve a video/animation action; the metadata request omits credentials and is not retained as a cache record.
@@ -60,7 +60,7 @@ Source releases also contain executable code, geographic data, documentation and
 | clipboardWrite | Write requested images and links to the clipboard |
 | alarms | Wake persistent lookup, mute, sync/reconciliation work; resume eligible work after cooldown/startup |
 | x.com / twitter.com content-script and host access | Apply page controls, detect account identities, render badges/menus and perform authenticated X operations |
-| api.x.com host access | Retrieve the selected account’s follower count on explicit request |
+| api.x.com host access | Retrieve the selected account’s follower count for missing-count enrichment, explicit refresh or verified mute-state fallback |
 | pbs.twimg.com / video.twimg.com host access | Retrieve requested image/video assets and screenshot media |
 | cdn.syndication.twimg.com host access | Resolve public metadata for the selected media action |
 
@@ -73,3 +73,11 @@ Disable automatic muting, discovery or page features through their controls; Uni
 ## Chrome Web Store data-use commitments
 
 xflushx uses accessed data only to provide its disclosed X browsing and account-review features. It does not use or transfer user data for advertising, data brokerage, creditworthiness or lending decisions. Its use of user data is intended to comply with the Chrome Web Store User Data Policy, including Limited Use requirements. This commitment is not a claim that Google has reviewed or approved the extension.
+
+## Flag emoji images
+
+Supported regional-indicator pairs in account display names may render as bundled flag images. The original Unicode remains on the page. Assets are read from the extension package; no account or image data is sent to an external emoji service.
+
+Local account metadata may include explicitly observed government verification status and unavailable / changed-handle status with the last check and reason. These help group missing locations and avoid retrying unavailable accounts automatically. They are not included in the shared location baseline.
+
+Update checks contact GitHub once daily while the browser is running, or when requested. Only the public extension manifest is fetched, without cookies or X account data. GitHub receives ordinary connection information such as your IP address. Last checked version, time and errors are stored locally. Updates are never downloaded or installed automatically.
