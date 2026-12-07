@@ -1,5 +1,5 @@
 importScripts('update-checker.js');
-importScripts('profile-stats.js','account-availability.js','rule-evaluation.js','post-screenshot-worker.js','geography.js','regions.js','rate-limit.js','location-pacing.js','api.js','mute-reconcile.js','mute-history.js','video-actions.js','baseline-model.js','baseline-worker.js','follower-enrichment.js');
+importScripts('profile-stats.js','account-availability.js','rule-evaluation.js','post-screenshot-worker.js','geography.js','regions.js','rate-limit.js','location-pacing.js','api.js','mute-reconcile.js','mute-history.js','video-actions.js','baseline-model.js','baseline-worker.js','follower-enrichment.js','bulk-restore.js');
 // One writer across tabs. Persist before I/O: interrupted requests are not retried.
 let tail=Promise.resolve();
 // Retire the completed maintenance job without deleting collected follower facts.
@@ -10,7 +10,9 @@ async function retireFollowerMaintenance(){
 }
 Promise.resolve().then(retireFollowerMaintenance).catch(()=>{});
 chrome.runtime.onMessage.addListener((message,sender,reply)=>{
+ if(sender.url?.split('#')[0]===chrome.runtime.getURL?.('options.html')&&['preview-bulk-restore','start-bulk-restore','stop-bulk-restore','resume-bulk-restore'].includes(message.type)){tail=tail.catch(()=>{}).then(()=>bulkRestoreCommand(message)).then(reply,error=>reply({error:error.message}));return true;}
  if(sender.url?.split('#')[0]===chrome.runtime.getURL?.('options.html')&&message.type==='sync-mutes'){
+
   tail=tail.then(()=>syncMutePage(message)).then(reply,error=>reply({error:error.message}));return true;
  }
  if(sender.url?.split('#')[0]===chrome.runtime.getURL?.('options.html')&&message.type==='start-mute-locations'){
@@ -332,4 +334,4 @@ async function refreshAccountFollowers(message){
  return {...result,followersObservedAt:saved['profileStats:'+message.userId]?.observedAt};
 }
 
-async function runLookupWork(){const data=await chrome.storage.local.get(null);if(data.lastRequestKind==='core')await drainFollowerEnrichment();await drainAccountQueue();await enrichOneMute();if(data.lastRequestKind!=='core')await drainFollowerEnrichment();}
+async function runLookupWork(){await drainBulkRestore();const data=await chrome.storage.local.get(null);if(data.lastRequestKind==='core')await drainFollowerEnrichment();await drainAccountQueue();await enrichOneMute();if(data.lastRequestKind!=='core')await drainFollowerEnrichment();}

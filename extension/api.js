@@ -66,7 +66,8 @@ globalThis.X_API = (() => {
   throw Error('X accepted the mute request, but follow-up verification reports muting='+String(state)+'. Resume queue to check again; the location lookup is still cached.');
  }
  async function unmute(origin,userId,csrf,handle){
-  const data=await request(origin,'/i/api/1.1/mutes/users/destroy.json',csrf,new URLSearchParams({user_id:userId}));
+  let data;try{data=await request(origin,'/i/api/1.1/mutes/users/destroy.json',csrf,new URLSearchParams({user_id:userId}));}
+  catch(error){if(error.status!==404)throw error;try{const state=await profileMuteState(userId,csrf,handle);if(state===false)return {ok:true,verification:'already-unmuted-profile'};}catch(check){if(check.accountUnavailable||check.pause||check.rateLimited)throw check;}throw error;}
   if(data.id_str&&data.id_str!==userId)throw Error('X returned a different account ID.');
   await observeResponseFollowers(data,userId);
   if(await muteState(origin,userId,csrf,handle)!==false)throw Error('X did not confirm the unmute. Your local exception is saved; try Unmute again.');

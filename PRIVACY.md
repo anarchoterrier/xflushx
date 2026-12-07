@@ -81,3 +81,5 @@ Supported regional-indicator pairs in account display names may render as bundle
 Local account metadata may include explicitly observed government verification status and unavailable / changed-handle status with the last check and reason. These help group missing locations and avoid retrying unavailable accounts automatically. They are not included in the shared location baseline.
 
 Update checks contact GitHub once daily while the browser is running, or when requested. Only the public extension manifest is fetched, without cookies or X account data. GitHub receives ordinary connection information such as your IP address. Last checked version, time and errors are stored locally. Updates are never downloaded or installed automatically.
+
+Bulk restoration stores a short-lived preview and a local viewer-scoped job containing target IDs, progress and failed unmute details. It contacts X only after confirmation and does not create Always allowed exceptions.

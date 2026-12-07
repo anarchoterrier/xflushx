@@ -329,3 +329,10 @@ No location settings are inside Regions & countries, below the geography list. C
 The popup’s Check for updates button opens version information and step-by-step installation instructions. GitHub’s main-branch manifest is checked once daily, with catch-up on browser startup. Download and installation stay manual: replace the contents of the original extension folder, reload the existing installation, and refresh X. Do not remove the extension if you want to retain its local data.
 
 Muted-account lists and dashboard detail views include a Mute origin filter. Tool mutes — verified selects confirmed tool-attributed mutes; older records and other/uncertain origins can be reviewed separately. Origin filters combine with the existing search, location, date and follower controls.
+
+## Restore mutes after removing rules
+In Muted accounts, choose Preview accounts to restore. Review and confirm the eligible confirmed tool mutes. The persistent queue unmutes gradually, respects shared rate limits, and rechecks current rules before every operation. Missing or incomplete location data and other origins are excluded. Stop or resume the queue from the same section. Restoring does not create permanent allow exceptions; later rules may mute these accounts again.
+
+Bulk restoration targets one account per 10 seconds while the background worker is awake. Chrome alarms recover pending work if it sleeps; browser scheduling, other queued requests and X cooldowns can extend the interval. Existing request deadlines are never shortened.
+
+If a bulk unmute returns 404, a numeric-ID-verified profile check distinguishes an already-unmuted account, an unavailable or changed-handle profile, and an unresolved endpoint failure. Unavailable targets are reported separately and do not stop the queue; they are never falsely marked restored or definitively deleted. An existing queue paused on destroy.json 404 gets one automatic recovery attempt after upgrade.
