@@ -242,7 +242,7 @@ The screenshot action matches native share-menu typography and spacing and has a
 
 ## Latest shared directory (1.24.4)
 
-This version bundles 6,298 public account-location records from the Dec 2, 2026 shareable export. The directory contains only numeric account IDs, handles, and reported Account based in / Connected via labels; it contains no contributor mute decisions, rules, allow exceptions or lookup timestamps.
+This version bundles 9,002 public account-location records from the latest Dec 9, 2026 shareable export. The directory contains only numeric account IDs, handles, and reported Account based in / Connected via labels; it contains no contributor mute decisions, rules, allow exceptions or lookup timestamps.
 
 ## Browsed-page discovery and country heat map (1.25.0)
 
@@ -331,8 +331,15 @@ The popup’s Check for updates button opens version information and step-by-ste
 Muted-account lists and dashboard detail views include a Mute origin filter. Tool mutes — verified selects confirmed tool-attributed mutes; older records and other/uncertain origins can be reviewed separately. Origin filters combine with the existing search, location, date and follower controls.
 
 ## Restore mutes after removing rules
-In Muted accounts, choose Preview accounts to restore. Review and confirm the eligible confirmed tool mutes. The persistent queue unmutes gradually, respects shared rate limits, and rechecks current rules before every operation. Missing or incomplete location data and other origins are excluded. Stop or resume the queue from the same section. Restoring does not create permanent allow exceptions; later rules may mute these accounts again.
+In Rules, below the No location explanation, select your X account and choose Preview accounts to restore. Review and confirm the eligible confirmed tool mutes. The persistent queue unmutes gradually, respects shared rate limits, and rechecks current rules before every operation. Missing or incomplete location data and other origins are excluded. Stop or resume the queue from the same section. Restoring does not create permanent allow exceptions; later rules may mute these accounts again.
 
 Bulk restoration targets one account per 10 seconds while the background worker is awake. Chrome alarms recover pending work if it sleeps; browser scheduling, other queued requests and X cooldowns can extend the interval. Existing request deadlines are never shortened.
 
 If a bulk unmute returns 404, a numeric-ID-verified profile check distinguishes an already-unmuted account, an unavailable or changed-handle profile, and an unresolved endpoint failure. Unavailable targets are reported separately and do not stop the queue; they are never falsely marked restored or definitively deleted. An existing queue paused on destroy.json 404 gets one automatic recovery attempt after upgrade.
+
+## Share a 24-hour summary
+The Share activity tab includes Copy dashboard image, Copy post text and Download PNG. Exports use the selected viewer’s locally recorded tool-attributed mutes dated in the rolling last 24 hours, including later unmutes whose action records remain. Country and broad-region counts are separate; unmapped/missing labels are shown separately. No handles, viewer IDs, credentials or rules are exported. Records may be overwritten by later account actions, so this is not a full historical activity log. Nothing is posted automatically.
+
+Share activity also counts unique accounts encountered or evaluated in the last 24 hours. The 100% bar represents completed outcomes only, with Not muted on the left and Muted on the right. Pending and failed/unavailable accounts are reported separately. These outcomes use current local state; they are distinct from the new tool-mute activity totals. Repeat encounters refresh a local last-seen timestamp at most once per minute without repeating a location request. Older records fall back to their first encounter or latest evaluation time.
+
+Share to X copies the dashboard PNG and opens a new X post draft with the edited caption. Paste the image into the draft, verify the signed-in X account, then review and post manually. It does not upload media or publish a post automatically. If clipboard access fails, no draft is opened; use the separate copy/download controls.

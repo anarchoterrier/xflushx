@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "accounts": [
+    {
+      "userId": "2129271619612753920",
+      "handle": "nohalal_",
+      "label": "United States",
+      "connectedVia": "Web"
+    },
+    {
+      "userId": "2130510400575979520",
+      "handle": "lawyersteinberg",
+      "label": "United States",
+      "connectedVia": "United States App Store"
+    }
+  ]
+}

@@ -234,7 +234,7 @@ async function queuedEncounter(message,origin,fromDrain=false){
  const existing=before[key];
  // A real page encounter is distinct from a proactively seeded baseline job.
  const seenKey='encounter:'+viewer+':'+userId;
- if(!fromDrain&&!before[seenKey]&&userId!==viewer)await chrome.storage.local.set({[seenKey]:{userId,firstSeen:Date.now()}});
+ if(!fromDrain&&userId!==viewer){const now=Date.now(),seen=before[seenKey];if(!seen||now-(seen.lastSeenAt||seen.firstSeen||0)>=60000)await chrome.storage.local.set({[seenKey]:{...seen,userId,firstSeen:seen?.firstSeen||now,lastSeenAt:now}});}
  const policy=await evaluationPolicy(before),stamp=before['ruleEvaluation:'+viewer+':'+userId];
  const record=before['accountId:'+userId];LOCATIONS.configure(before);if(record)await catchLocation(record);if(record&&record.handle!==handle){if(before['accountAvailability:'+userId]){await clearAccountUnavailable(userId);delete before['accountAvailability:'+userId];}record.handle=handle;await chrome.storage.local.set({['accountId:'+userId]:record});}
  if(record&&['known','missing'].includes(record.status))await queueMissingFollower({viewer,origin,userId,handle});

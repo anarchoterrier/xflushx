@@ -1,6 +1,5 @@
 const $=id=>document.getElementById(id);
 let settings={rules:[],enabled:false,locationAliases:{},locationCustom:[]},selected=new Set(),legacy=[],saving=Promise.resolve();
-let showAllRules=false;
 const expanded=new Set(),mappingChoices=new Map();
 function element(tag,text,className){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(className)e.className=className;return e;}
 function configure(){LOCATIONS.configure(settings);selected=new Set();legacy=[];for(const rule of settings.rules){const node=LOCATIONS.resolve(rule.label);if(!node){legacy.push(rule);continue;}selected.add(node.id);if(rule.includeCountries)for(const c of LOCATIONS.descendants(node.id))selected.add(c.id);}}
@@ -13,13 +12,7 @@ function renderRules(){
  const visible=new Set();if(query)for(const n of nodes)if(locationKey(n.label).includes(query)||n.iso2?.toLowerCase()===query||n.iso3?.toLowerCase()===query){let x=n;while(x&&!visible.has(x.id)){visible.add(x.id);x=nodes.find(a=>a.id===x.parent);}}
  function walk(parent,depth){for(const n of nodes.filter(x=>(x.parent||null)===parent||(parent!=='x-australasia'&&(nodes.find(p=>p.id===parent)?.composite||[]).includes(x.id))).sort((a,b)=>a.label.localeCompare(b.label))){if(query&&!visible.has(n.id))continue;const tr=element('tr');tr.style.setProperty('--depth',depth);tr.className=(n.type==='region'?'region ':'')+(selected.has(n.id)?'is-muted':'');const name=element('td');if(n.type==='region'){const b=element('button',expanded.has(n.id)||query?'▾':'▸','expand');b.setAttribute('aria-label','Expand '+n.label);b.setAttribute('aria-expanded',String(expanded.has(n.id)||!!query));b.onclick=()=>{expanded.has(n.id)?expanded.delete(n.id):expanded.add(n.id);renderRules();};name.append(b);}name.append(document.createTextNode(n.label));if(n.note)name.append(element('small',n.note));if(selected.has(n.id))name.append(element('small','Muted','statusword'));const exact=element('td');exact.append(check('Mute '+n.label+' label',selected.has(n.id),()=>toggle(n.id)));const all=element('td');if(n.type==='region'){const children=LOCATIONS.descendants(n.id),count=children.filter(c=>selected.has(c.id)).length;const input=check('Include all countries in '+n.label,children.length>0&&count===children.length,()=>{const remove=count===children.length;for(const c of children)remove?selected.delete(c.id):selected.add(c.id);if(!remove)selected.add(n.id);saveRules();},count>0&&count<children.length);input.disabled=!children.length;all.append(input);}else all.textContent='—';tr.append(name,exact,all);body.append(tr);if(n.type==='region'&&(expanded.has(n.id)||query))walk(n.id,depth+1);}}
  walk(null,0);$('geoCount').textContent=`${GEOGRAPHY.filter(n=>n.type==='country').length} countries / areas (UN-based + supplements) · ${nodes.filter(n=>n.type==='region').length} regions and groups`;
- const active=$('activeRules');active.replaceChildren();const covered=new Set();let count=0;
- function ruleRow(label,scope,remove){count++;if(!showAllRules&&count>10)return;const tr=element('tr'),name=element('td',label);name.append(element('small',scope));const td=element('td'),b=element('button','Remove');b.onclick=remove;td.append(b);tr.append(name,td);active.append(tr);}
- // Summarize selected region+country sets, retaining independently selected child labels.
- for(const n of nodes.filter(n=>n.type==='region'&&selected.has(n.id))){const children=LOCATIONS.descendants(n.id),all=children.length&&children.every(c=>selected.has(c.id));if(all)children.forEach(c=>covered.add(c.id));ruleRow(n.label,all?'Region label + all '+children.length+' countries / areas':'Region label only',()=>{selected.delete(n.id);if(all)children.forEach(c=>selected.delete(c.id));saveRules();});}
- for(const n of nodes.filter(n=>n.type==='country'&&selected.has(n.id)&&!covered.has(n.id)))ruleRow(n.label,'Country / area label',()=>{selected.delete(n.id);saveRules();});
- for(const r of legacy)ruleRow(r.label,'Unrecognized saved rule — inactive until mapped or added',()=>{legacy=legacy.filter(x=>x!==r);saveRules();});
- $('ruleCount').textContent='· '+count;const expandRules=$('expandRules');expandRules.hidden=count<=10;expandRules.textContent=showAllRules?'Show fewer rules':`Show all ${count} rules`;expandRules.setAttribute('aria-expanded',String(showAllRules));if(!count){const tr=element('tr'),td=element('td','No location rules selected.');td.colSpan=2;tr.append(td);active.append(tr);}
+
 }
 function aggregateInbox(data){
  const rows=new Map();for(const [key,value]of Object.entries(data))if(key.startsWith('unmapped:'))rows.set(key,structuredClone(value));
@@ -64,7 +57,6 @@ chrome.storage.local.get({missingLocationAction:'allow'},s=>{$('missingLocationA
 $('missingLocationAction').onchange=async()=>{await chrome.storage.local.set({missingLocationAction:$('missingLocationAction').value});$('status').textContent='Missing-location preference saved. Cached accounts are reevaluated when encountered.';};
 chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local'&&changes.missingLocationAction)$('missingLocationAction').value=changes.missingLocationAction.newValue||'allow';});
 
-$('expandRules').onclick=()=>{showAllRules=!showAllRules;renderRules();};
 
 chrome.storage.local.get({matchConnectedVia:true},s=>{$('matchConnectedVia').checked=s.matchConnectedVia;});
 $('matchConnectedVia').onchange=()=>chrome.storage.local.set({matchConnectedVia:$('matchConnectedVia').checked,cacheResetAt:Date.now()});

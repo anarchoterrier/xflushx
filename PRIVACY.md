@@ -83,3 +83,9 @@ Local account metadata may include explicitly observed government verification s
 Update checks contact GitHub once daily while the browser is running, or when requested. Only the public extension manifest is fetched, without cookies or X account data. GitHub receives ordinary connection information such as your IP address. Last checked version, time and errors are stored locally. Updates are never downloaded or installed automatically.
 
 Bulk restoration stores a short-lived preview and a local viewer-scoped job containing target IDs, progress and failed unmute details. It contacts X only after confirmation and does not create Always allowed exceptions.
+
+The optional activity-sharing card is generated locally from recorded mute times and aggregate Account based in labels for the selected X account. Clipboard and PNG exports contain aggregate counts, locations and the report window, not handles, numeric account IDs, credentials or personal rules. Copy/download actions require a user click; nothing is sent to X or GitHub automatically.
+
+Encounter records include local first-seen and last-seen dates for unique-account activity summaries. Repeat visits update last-seen at most once per minute; these dates are not sent to any service.
+
+Share to X sends the visible edited caption to X in a compose URL only after a click and successful image copy. The image stays on the clipboard until the user pastes it. Nothing is posted automatically.
