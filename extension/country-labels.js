@@ -67,7 +67,7 @@
   const quotes=globalThis.xflushxQuoteAuthors?.()||[];
   for(const block of [...document.querySelectorAll('[data-testid="User-Name"],[data-testid="UserName"],[data-testid="UserCell"],article'),...quotes.map(q=>q.node)]){
    const quote=quotes.find(q=>q.node===block);
-   let link=quote?.name?.parentElement,handle=quote?.handle;
+   let link=quote?.name,handle=quote?.handle;
    for(const candidate of quote?[]:block.querySelectorAll('a[href]')){
     let url;try{url=new URL(candidate.href,location.href);}catch{continue;}
     const match=url.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/?$/);
@@ -84,7 +84,7 @@
     badge=document.createElement('span');badge.setAttribute('data-xflushx-location','');
     // First name span contains the display name (including its emoji), while
     // verification and the @handle are later siblings in X's header layout.
-    let name=quote?.name||link.querySelector('span');
+    let name=quote?null:link.querySelector('span');
     // X can nest the name inside block/flex-column wrappers. Keep the
     // badge beside that wrapper, rather than adding a second line inside it.
     while(name?.parentElement&&name.parentElement!==link)name=name.parentElement;

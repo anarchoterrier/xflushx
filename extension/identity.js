@@ -119,6 +119,7 @@
    }
    if(ids.size===1){scannedHandles.add(handle);publish(handle,[...ids][0]);}
   }
+  for(const row of globalThis.xflushxPlainQuoteHeaders?.()||[]){const {handle,handleNode}=row;if(scannedHandles.has(handle))continue;if(handleNode.getClientRects&&!handleNode.getClientRects().length)continue;const ids=learned.has(handle)?new Set([learned.get(handle)]):elementIds(handleNode,handle);if(ids.size===1){const id=[...ids][0];scannedHandles.add(handle);publish(handle,id);}}
   publishMetrics(metricCandidates);
  }
  document.addEventListener?.('visibilitychange',()=>{if(!document.hidden){try{scan();}catch{}}});

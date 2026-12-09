@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "xflushx",
-  "version": "1.35.2",
+  "version": "1.36.0",
   "description": "Customize your X feed with location mute rules, account insights, ad and autoplay controls, clean links, and media tools.",
   "background": {
     "service_worker": "background.js"
@@ -61,6 +61,7 @@
         "https://twitter.com/*"
       ],
       "js": [
+        "quote-authors.js",
         "identity.js"
       ],
       "world": "MAIN",
@@ -90,7 +91,13 @@
   "options_page": "options.html",
   "action": {
     "default_title": "xflushx",
-    "default_popup": "popup.html"
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/feed-sieve-16.png",
+      "24": "icons/feed-sieve-24.png",
+      "32": "icons/feed-sieve-32.png",
+      "48": "icons/feed-sieve-48.png"
+    }
   },
   "web_accessible_resources": [
     {
@@ -102,5 +109,11 @@
         "https://twitter.com/*"
       ]
     }
-  ]
+  ],
+  "icons": {
+    "16": "icons/feed-sieve-16.png",
+    "32": "icons/feed-sieve-32.png",
+    "48": "icons/feed-sieve-48.png",
+    "128": "icons/feed-sieve-128.png"
+  }
 }

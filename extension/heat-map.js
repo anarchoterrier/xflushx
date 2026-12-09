@@ -1,3 +1,5 @@
+// Keep Africa on the eastern side; order Europe callouts without crossing.
+globalThis.layoutRegionCallouts=function(rows){const africa=new Set(['r002','r015','r011','r017','r014','r018','r142','r034','r030','r035','r143','r145','r009','r053','r054','r057','r061','x-australasia']),sorted=rows.slice().sort((a,b)=>a.point[0]-b.point[0]),western=new Set(['r019','r021','r013','r029','r005','x-north-america','r150','r151','r154','r155','r039']),left=[],right=[];sorted.forEach(row=>(western.has(row.id)?left:africa.has(row.id)||row.point[0]>=420?right:left).push(row));for(const side of [left,right]){side.sort((a,b)=>a.point[1]-b.point[1]||a.point[0]-b.point[0]||a.id.localeCompare(b.id));const europe=side.findIndex(r=>r.id==='r150'),east=side.findIndex(r=>r.id==='r151');if(europe>=0&&east>europe)[side[europe],side[east]]=[side[east],side[europe]];}const west=right.findIndex(r=>r.id==='r145'),east=right.findIndex(r=>r.id==='r030');if(west>=0&&east>=0&&west>east)[right[west],right[east]]=[right[east],right[west]];for(const id of ['r015','r002']){const i=right.findIndex(r=>r.id===id);if(i>=0)right.push(...right.splice(i,1));}return {left,right};};
 // Read-only local encounter metrics. Broad regions never affect country colors.
 globalThis.locationHeatMetrics=function(data,viewer,field='based'){
  const model=createLocationModel();model.configure(data);const countries=new Map(),regions=new Map(),anySeen=new Set();
@@ -61,7 +63,8 @@ globalThis.renderLocationHeatMap=function(data,viewer,field='based'){
  globalThis.addEventListener?.('scroll',hide,true);globalThis.addEventListener?.('resize',hide);root.mapTooltipCleanup=()=>{hide();globalThis.removeEventListener?.('scroll',hide,true);globalThis.removeEventListener?.('resize',hide);};
  const anchors={r002:[20,0],r015:[15,25],r011:[0,10],r017:[20,0],r014:[38,-2],r018:[24,-25],r019:[-80,15],r021:[-110,45],r013:[-90,15],r029:[-75,20],r142:[85,35],r034:[78,22],r030:[110,35],r035:[108,5],r143:[65,42],r145:[45,30],r150:[20,55],r151:[40,54],r154:[18,65],r155:[8,49],r039:[15,40],r009:[145,-25],r053:[140,-27],r054:[160,-10],r057:[150,7],r061:[-150,-15],'x-north-america':[-105,40],'x-australasia':[140,-27]};
  function anchor(id){if(anchors[id])return [(anchors[id][0]+180)/360*840,(85-anchors[id][1])/145*420];const children=model.descendants(id).map(n=>shapeById.get(n.id)).filter(Boolean);return children.length?[children.reduce((n,s)=>n+s.x,0)/children.length,children.reduce((n,s)=>n+s.y,0)/children.length]:[420,210];}
- const callouts=stats.regions.map(r=>({...r,point:anchor(r.id)})).sort((a,b)=>a.point[0]-b.point[0]),left=callouts.slice(0,Math.ceil(callouts.length/2)).sort((a,b)=>a.point[1]-b.point[1]),right=callouts.slice(Math.ceil(callouts.length/2)).sort((a,b)=>a.point[1]-b.point[1]);
+ const callouts=stats.regions.map(r=>({...r,point:anchor(r.id)}));
+ const {left,right}=layoutRegionCallouts(callouts);
  const H=Math.max(540,Math.max(left.length,right.length)*76+60),mapY=(H-420)/2;
  const svg=svgNode('svg',{viewBox:'0 0 1200 '+H,role:'group','aria-label':'Percentage of encountered accounts muted by country, with separate region-only callouts'}),map=svgNode('g',{transform:'translate(180 '+mapY+')'});
  const palette=['#dbe9f5','#efb7c3','#e47b93','#ce4469','#a51e47'];
@@ -74,7 +77,10 @@ globalThis.renderLocationHeatMap=function(data,viewer,field='based'){
  svg.append(map);
  for(const [rows,isRight]of [[left,false],[right,true]])rows.forEach((row,index)=>{
   const x=isRight?1028:10,y=30+index*76,anchorX=180+row.point[0],anchorY=mapY+row.point[1],edgeX=isRight?1015:174;
-  const group=svgNode('g',{class:'map-callout',tabindex:'0','aria-label':caption(row)}),line=svgNode('path',{d:'M'+anchorX+','+anchorY+'L'+edgeX+','+(y+22)+'L'+(isRight?1023:168)+','+(y+22),fill:'none',stroke:'var(--sub)','stroke-width':1.2});
+  let leader='M'+anchorX+','+anchorY+'L'+edgeX+','+(y+22)+'L'+(isRight?1023:168)+','+(y+22);
+  if(isRight&&row.id==='r015'){const lane=anchorX+85;leader='M'+anchorX+','+anchorY+'L'+lane+','+(anchorY+110)+'L'+lane+','+(y+22)+'L1023,'+(y+22);}
+  if(isRight&&row.id==='r002')leader='M'+anchorX+','+anchorY+'L'+anchorX+','+(y+22)+'L1023,'+(y+22);
+  const group=svgNode('g',{class:'map-callout',tabindex:'0','aria-label':caption(row)}),line=svgNode('path',{'data-region-id':row.id,d:leader,fill:'none',stroke:'var(--sub)','stroke-width':1.2});
   svg.append(line,svgNode('circle',{cx:anchorX,cy:anchorY,r:3,fill:'var(--blue)'}));
   const words=row.label.split(' ');let first='',second='';for(const word of words){if(!second&&(first+' '+word).trim().length<=23)first=(first+' '+word).trim();else second=(second+' '+word).trim();}
   const label=svgNode('text',{x,y:y+8,fill:'var(--text)','font-size':13,'font-weight':650});label.textContent=first;group.append(label);
