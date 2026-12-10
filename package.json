@@ -1,6 +1,6 @@
 {
   "name": "xflushx",
-  "version": "1.37.12",
+  "version": "1.38.8",
   "private": true,
   "description": "Chrome extension for clean X links, photo actions, and local location-based mute rules",
   "scripts": {

@@ -2,6 +2,12 @@
 
 An independent Chrome extension for customizing the X/Twitter browsing experience: location mute rules, account insights, ad and autoplay controls, clean links, media actions and post screenshots.
 
+## Setup guide
+
+The popup’s setup prompt can be dismissed permanently; the Setup guide tab remains available before Share activity.
+
+Open **Setup guide** from the extension popup or the Setup guide settings tab for illustrated instructions. The images are also available here: [Download](extension/onboarding/01-download.jpg) · [Install](extension/onboarding/02-install.jpg) · [Configure](extension/onboarding/03-configure.jpg). Current control names and instructions are included in the in-extension guide.
+
 ## Install
 
 1. Download or clone this repository.
@@ -338,8 +344,10 @@ Bulk restoration targets one account per 10 seconds while the background worker 
 If a bulk unmute returns 404, a numeric-ID-verified profile check distinguishes an already-unmuted account, an unavailable or changed-handle profile, and an unresolved endpoint failure. Unavailable targets are reported separately and do not stop the queue; they are never falsely marked restored or definitively deleted. An existing queue paused on destroy.json 404 gets one automatic recovery attempt after upgrade.
 
 ## Share a 24-hour summary
-The Share activity tab includes Copy dashboard image, Copy post text and Download PNG. Exports use the selected viewer’s locally recorded tool-attributed mutes dated in the rolling last 24 hours, including later unmutes whose action records remain. Country and broad-region counts are separate; unmapped/missing labels are shown separately. No handles, viewer IDs, credentials or rules are exported. Records may be overwritten by later account actions, so this is not a full historical activity log. Nothing is posted automatically.
+The Share activity tab includes Copy dashboard image, Copy post text and Download PNG. Exports use the selected viewer’s locally recorded tool-attributed mutes dated in the rolling last 24 hours, excluding accounts now unmuted. Country and broad-region counts are separate; unmapped/missing labels are shown separately. No handles, viewer IDs, credentials or rules are exported. Records may be overwritten by later account actions, so this is not a full historical activity log. Nothing is posted automatically.
 
 Share activity also counts unique accounts encountered or evaluated in the last 24 hours. The 100% bar represents completed outcomes only, with Not muted on the left and Muted on the right. Pending and failed/unavailable accounts are reported separately. These outcomes use current local state; they are distinct from the new tool-mute activity totals. Repeat encounters refresh a local last-seen timestamp at most once per minute without repeating a location request. Older records fall back to their first encounter or latest evaluation time.
 
 Share to X copies the dashboard PNG and opens a new X post draft with the edited caption. Paste the image into the draft, verify the signed-in X account, then review and post manually. It does not upload media or publish a post automatically. If clipboard access fails, no draft is opened; use the separate copy/download controls.
+
+The share image combines countries and explicitly marked region-only labels in two equal-height top-eight tables: last 24 hours and all-time retained tool-mute records. Share percentages use the full period total, including locations outside the top eight. All-time totals include currently muted, retained tool-attributed records, including undated records. Restored accounts, newer confirmed unmutes and accounts absent from a newer complete mute sync are excluded, as are legacy/uncertain origins.

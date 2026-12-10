@@ -26,7 +26,7 @@
   const coverage=get('dashCoverage');coverage.replaceChildren();const cacheParts=[['Location returned',stats.cache.known],['No location supplied by X',stats.cache.missing],['Lookup failed',stats.cache.failed],['Rate-limited / interrupted',stats.cache.waiting]];for(const [label,count]of cacheParts){const row=make('div',undefined,'dash-coverage-row');row.append(make('span',label),make('strong',format(count)));coverage.append(row);}
   const extra=get('dashInsights');extra.replaceChildren();extra.append(card('Mute location coverage',percent(stats.located,stats.total),'Muted accounts with a recorded location label'),card('Country disagreements',format(stats.mismatch),format(stats.comparable)+' muted accounts have two comparable country codes; this does not establish VPN use.'),card('Always allowed',format(stats.exceptions),'Local exceptions for this X account'),card('Cached accounts',format(stats.cacheTotal),'Stored results reused across future encounters'));
  }
- const tabs=[['rules','rulesTab','rulesPanel'],['muted','mutedTab','mutedPanel'],['dashboard','dashTab','dashboardPanel'],['share','shareTab','sharePanel']];
+ const tabs=[['rules','rulesTab','rulesPanel'],['muted','mutedTab','mutedPanel'],['dashboard','dashTab','dashboardPanel'],['setup','setupTab','setupPanel'],['share','shareTab','sharePanel']];
  function tab(which){for(const [name,button,panel]of tabs){const active=name===which;get(panel).hidden=!active;get(button).setAttribute('aria-selected',String(active));get(button).tabIndex=active?0:-1;}if(which==='dashboard')render();if(which==='share')globalThis.loadActivityShare?.();if(typeof CustomEvent!=='undefined')document.dispatchEvent(new CustomEvent('xflushx-tab-change'));}
  tabs.forEach(([name,button],index)=>{get(button).onclick=()=>tab(name);get(button).onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const next=e.key==='Home'?0:e.key==='End'?tabs.length-1:(index+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;tab(tabs[next][0]);get(tabs[next][1]).focus();};});
  for(const id of ['dashActivityPeriod','dashActivityScope'])if(get(id))get(id).onchange=render;
@@ -34,5 +34,5 @@
  get('dashGrouping').onchange=render;get('dashViewer').onchange=()=>{viewer=get('dashViewer').value;render();};
  let refreshScheduled=false;
  chrome.storage.onChanged.addListener((changes,area)=>{if(area!=='local'||Object.keys(changes).every(key=>/^(profileStats:)/.test(key))||get('dashboardPanel').hidden||refreshScheduled)return;refreshScheduled=true;setTimeout(()=>{refreshScheduled=false;if(!get('dashboardPanel').hidden)render();},150);});
- tab('rules');
+ tab(typeof location!=='undefined'&&location.hash==='#setup'?'setup':'rules');
 })();

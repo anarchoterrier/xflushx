@@ -17,7 +17,7 @@
   const picker=get('muteViewer');picker.replaceChildren();for(const id of viewers)picker.append(new Option('Account ID '+id,id));picker.value=selectedViewer;
   const snapshot=data['muteSnapshot:'+selectedViewer],importing=data['muteImport:'+selectedViewer],enrichment=data['muteEnrichment:'+selectedViewer];
   const users=new Map((snapshot?.users||importing?.users||[]).map(u=>[u.userId,{...u,listed:true}]));
-  const logs=new Map();for(const [key,value]of Object.entries(data)){const m=key.match(/^mute:(\d+):(\d+)$/);if(m&&m[1]===selectedViewer){logs.set(m[2],value);if(value.status==='muted'&&(!snapshot||value.time>snapshot.completedAt)&&!users.has(m[2]))users.set(m[2],{userId:m[2],handle:value.handle,listed:false});}}
+  const logs=new Map();for(const [key,value]of Object.entries(data)){const m=key.match(/^mute:(\d+):(\d+)$/);if(m&&m[1]===selectedViewer){logs.set(m[2],value);if((!snapshot||Math.max(value.time||0,value.lastSeenUnmutedAt||0)>snapshot.completedAt)&&(value.status==='unmuted'||value.lastSeenUnmutedAt>value.time)){users.delete(m[2]);continue;}if(value.status==='muted'&&!(value.lastSeenUnmutedAt>value.time)&&(!snapshot||value.time>snapshot.completedAt)&&!users.has(m[2]))users.set(m[2],{userId:m[2],handle:value.handle,listed:false});}}
   const body=get('mutedAccounts');body.replaceChildren();const groups=new Map();let tool=0,legacy=0,historical=0,uncertain=0,shown=0;
   const sort=get('mutedFollowerSort')?.value||'name',minimum=get('mutedMinFollowers')?.value||'0';
   const review=reviewFollowerRows([...users.values()].map(user=>({...user,...accountFollowerStats(data,user.userId)})),sort,minimum);

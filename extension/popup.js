@@ -13,3 +13,6 @@ chrome.action.getBadgeText({}).then(text=>{
 
 document.getElementById('updates').onclick=()=>chrome.tabs.create({url:chrome.runtime.getURL('updates.html')});
 chrome.storage.local.get('extensionUpdate').then(d=>{const v=d.extensionUpdate?.version,own=chrome.runtime.getManifest().version;if(!v)return;const x=v.split('.').map(Number),y=own.split('.').map(Number);for(let i=0;i<4;i++){if((x[i]||0)===(y[i]||0))continue;if((x[i]||0)>(y[i]||0))document.getElementById('updateHint').textContent='New: '+v;break;}});
+
+chrome.storage.local.get('setupGuideDismissed').then(d=>{document.getElementById('setupPrompt').hidden=!!d.setupGuideDismissed;});
+document.getElementById('dismissSetup').onclick=async()=>{try{await chrome.storage.local.set({setupGuideDismissed:true});document.getElementById('setupPrompt').hidden=true;}catch{document.getElementById('status').textContent='Could not dismiss. Please try again.';}};

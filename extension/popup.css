@@ -2,3 +2,7 @@
 #reviewNotice{grid-column:1/-1;font-size:12px;line-height:1.5;padding:10px;border:1px solid currentColor;border-radius:8px;color:light-dark(#945012,#ffd29c);background:light-dark(#fff6e9,#3b2c1b)}
 
 #open,#updates{grid-column:auto;min-width:0;gap:8px}#status:empty{display:none}#updateHint{font-size:11px;text-align:right}
+
+.setup-guide{grid-column:1/-1;text-align:center;margin-top:12px;color:inherit;font:600 12px system-ui;text-underline-offset:3px}
+
+.setup-guide:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:12px}.setup-guide a{color:inherit}.setup-guide button{width:auto;margin:0;padding:5px 9px;font-size:11px}
