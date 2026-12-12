@@ -132,7 +132,7 @@ Video targeting also recognizes lazy player containers, video thumbnail placehol
 
 ## Inline cached country codes (1.12)
 
-Cached accounts display a bold ISO 3166-1 alpha-2 pair after the display name and before verification: **Account based in / Connected via** (for example US/US or JP/JP). Different codes are red. Region labels, unmapped countries, unavailable values, and generic connection clients without a country use XX and make the pair red, including XX/XX. Codes come from the bundled UN country/area ISO fields and explicit aliases; regions are never guessed as countries. The native profile hover card shows both reported values.
+Cached accounts display a bold location-code pair after the display name and before verification: **Account based in / Connected via** (for example US/US or JP/JP). Different codes are red. Countries keep their ISO 3166-1 alpha-2 codes. Recognized regions use distinct three-character xflushx abbreviations; these are display conventions, not ISO codes. Unmapped locations, unavailable values, and generic connection clients without a location use XX and make the pair red, including XX/XX. Codes come from the bundled UN country/area ISO fields and explicit aliases; regions are never guessed as countries. The native profile hover card shows both reported values.
 
 This display uses existing numeric-ID-bound local cache records only; it performs no extra account requests or identity lookup. Uncached accounts are not labeled. Earlier cache records missing Connected via will show XX on that side until explicitly refreshed. Names in quoted posts use the same treatment. Placement is tested against a mocked name/verification layout and still needs confirmation against the live X layout.
 
@@ -154,7 +154,7 @@ Search cached accounts accepts partial handles with or without @, case-insensiti
 
 ## Native profile-hover location details (1.13)
 
-Country-code badges no longer use a browser title tooltip. Cached Account based in, Connected via, the ISO pair, and the XX explanation are appended as a compact location section at the bottom of supported native X profile hover cards. A DOM observer updates newly opened cards promptly; reused cards remove or replace stale subjects. No lookup is initiated when hovering an uncached account. X's hover-card markup can change, so live placement still requires browser verification.
+Country-code badges no longer use a browser title tooltip. Cached Account based in, Connected via, the location-code pair, and the code explanation are appended as a compact location section at the bottom of supported native X profile hover cards. A DOM observer updates newly opened cards promptly; reused cards remove or replace stale subjects. No lookup is initiated when hovering an uncached account. X's hover-card markup can change, so live placement still requires browser verification.
 
 
 ## Automatic rate-limit recovery (1.15)
@@ -351,3 +351,41 @@ Share activity also counts unique accounts encountered or evaluated in the last 
 Share to X copies the dashboard PNG and opens a new X post draft with the edited caption. Paste the image into the draft, verify the signed-in X account, then review and post manually. It does not upload media or publish a post automatically. If clipboard access fails, no draft is opened; use the separate copy/download controls.
 
 The share image combines countries and explicitly marked region-only labels in two equal-height top-eight tables: last 24 hours and all-time retained tool-mute records. Share percentages use the full period total, including locations outside the top eight. All-time totals include currently muted, retained tool-attributed records, including undated records. Restored accounts, newer confirmed unmutes and accounts absent from a newer complete mute sync are excluded, as are legacy/uncertain origins.
+
+### Region tag abbreviations
+
+These abbreviations affect tags, hover details, and post screenshots only; mute rules and geographic membership are unchanged. Country codes take precedence whenever the cached value identifies a country. Southern Asia uses **SHT**. Custom or unrecognized regions without a defined code retain XX.
+
+| Region | Tag |
+| --- | --- |
+| Africa | AFR |
+| Northern Africa | NAF |
+| Sub-Saharan Africa | SSA |
+| Eastern Africa | EAF |
+| Middle Africa | MAF |
+| Southern Africa | SAF |
+| Western Africa | WAF |
+| Americas | AMR |
+| Latin America and the Caribbean | LAM |
+| Caribbean | CAR |
+| Central America | CAM |
+| South America | SAM |
+| Northern America | NNA |
+| Asia | ASA |
+| Central Asia | CAS |
+| Eastern Asia | EAS |
+| South-eastern Asia | SEA |
+| Southern Asia | SHT |
+| Western Asia | WAS |
+| Europe | EUR |
+| Eastern Europe | EEU |
+| Northern Europe | NEU |
+| Southern Europe | SEU |
+| Western Europe | WEU |
+| Oceania | OCE |
+| Australia and New Zealand | ANZ |
+| Melanesia | MEL |
+| Micronesia | MIC |
+| Polynesia | POL |
+| North America | NAM |
+| Australasia | AUL |

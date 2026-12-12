@@ -234,13 +234,26 @@ async function queuedEncounter(message,origin,fromDrain=false){
  const existing=before[key];
  // A real page encounter is distinct from a proactively seeded baseline job.
  const seenKey='encounter:'+viewer+':'+userId;
- if(!fromDrain&&userId!==viewer){const now=Date.now(),seen=before[seenKey];if(!seen||now-(seen.lastSeenAt||seen.firstSeen||0)>=60000)await chrome.storage.local.set({[seenKey]:{...seen,userId,firstSeen:seen?.firstSeen||now,lastSeenAt:now}});}
+ if(!fromDrain&&userId!==viewer&&message.detection?.kind!=='reprocess'){
+  const now=Date.now(),seen=before[seenKey],input=message.detection;
+  const at=input?.kind==='detection'?input.detectedAt:now;
+  if(Number.isFinite(at)&&at>0&&at<=now&&(!seen||at>(seen.lastSeenAt||seen.firstSeen||0))){
+   const sources=['profile-heading','profile-link','post-profile-link','account-card','browse-discovery','quote-author'];
+   const safePath=value=>{try{const u=new URL(value,origin);return u.origin===origin?u.pathname.slice(0,512):undefined;}catch{return undefined;}};
+   const detection={at,source:sources.includes(input?.source)?input.source:'legacy-unspecified',pagePath:safePath(input?.pagePath||'/'),...(input?.postPath?{postPath:safePath(input.postPath)}:{})};
+   if(!seen||at-(seen.lastSeenAt||seen.firstSeen||0)>=60000)await chrome.storage.local.set({[seenKey]:{...seen,userId,firstSeen:seen?.firstSeen||at,lastSeenAt:at,lastDetection:detection,detectionHistory:[...(seen?.detectionHistory||[]),detection].slice(-5)}});
+  }
+ }
  const policy=await evaluationPolicy(before),stamp=before['ruleEvaluation:'+viewer+':'+userId];
  const record=before['accountId:'+userId];LOCATIONS.configure(before);if(record)await catchLocation(record);if(record&&record.handle!==handle){if(before['accountAvailability:'+userId]){await clearAccountUnavailable(userId);delete before['accountAvailability:'+userId];}record.handle=handle;await chrome.storage.local.set({['accountId:'+userId]:record});}
  if(record&&['known','missing'].includes(record.status))await queueMissingFollower({viewer,origin,userId,handle});
  const current=evaluationIsCurrent(before,viewer,userId,existing,policy),decision=current?null:localCachedDecision(before,viewer,userId,existing);
  if(current||decision){if(!current)await rememberEvaluation(before,viewer,userId,policy,decision);if(existing)await chrome.storage.local.remove(key);return {cached:true,evaluated:true,outcome:decision||stamp.outcome};}
- if(!existing||existing.handle!==handle||existing.origin!==origin)await chrome.storage.local.set({[key]:{...existing,viewer,userId,handle,origin,enqueuedAt:existing?.enqueuedAt||Date.now()}});
+ if(!existing||existing.handle!==handle||existing.origin!==origin){
+  const encounter=(await chrome.storage.local.get(seenKey))[seenKey];
+  const queueReason=existing?.queueReason||(message.detection?.source==='settings-change'?'rules-changed':message.detection?.kind==='reprocess'?'reprocessing':stamp&&stamp.policyToken!==policy.token?'rules-changed':'new-detection');
+  await chrome.storage.local.set({[key]:{...existing,viewer,userId,handle,origin,enqueuedAt:existing?.enqueuedAt||Date.now(),queueReason,detection:existing?.detection||encounter?.lastDetection}});
+ }
  await ensureAccountQueueAlarm();
  if(!fromDrain){const data=await chrome.storage.local.get(null),first=orderedAccountQueue(data,viewer)[0];if(first&&first[0]!==key)return {queued:true};}
  const result=await processEncounter(message,origin);
@@ -294,7 +307,7 @@ async function recheckCachedAccount(message){
  if(!match&&!(record.status==='missing'&&data.missingLocationAction==='mute'))return {matched:false,message:'No current rule matches; the account stays allowed.'};
  await clearAccountUnavailable(userId);
  const key='pendingAccount:'+viewer+':'+userId,previous=data['mute:'+viewer+':'+userId];
- await chrome.storage.local.set({[key]:{...data[key],viewer,userId,handle:record.handle,origin,enqueuedAt:data[key]?.enqueuedAt||Date.now(),recheckAt:Math.max(Date.now(),(previous?.time||0)+1)}});
+ await chrome.storage.local.set({[key]:{...data[key],viewer,userId,handle:record.handle,origin,enqueuedAt:data[key]?.enqueuedAt||Date.now(),queueReason:"manual-recheck",recheckAt:Math.max(Date.now(),(previous?.time||0)+1)}});
  await ensureAccountQueueAlarm();return {queued:true,message:'Queued for rule re-check. Request spacing and cooldowns still apply.'};
 }
 
@@ -308,7 +321,7 @@ async function retryFailedLookups(message={}){
   if(record.userId===viewer||data['allow:'+viewer+':'+record.userId]){skipped++;continue;}
   const queueKey='pendingAccount:'+viewer+':'+record.userId,previous=data[queueKey];
   if(previous?.retryLookupAt>(record.checkedAt||0)){alreadyQueued++;continue;}
-  updates[queueKey]={...previous,viewer,origin,userId:record.userId,handle:record.handle,enqueuedAt:previous?.enqueuedAt||Date.now(),retryLookupAt:Math.max(Date.now(),(record.checkedAt||0)+1)};count++;
+  updates[queueKey]={...previous,viewer,origin,userId:record.userId,handle:record.handle,enqueuedAt:previous?.enqueuedAt||Date.now(),queueReason:"failed-lookup-retry",retryLookupAt:Math.max(Date.now(),(record.checkedAt||0)+1)};count++;
  }
  // An explicit retry permits one new attempt after a non-rate-limit pause.
  // Do not change the stored cooldown or the next allowed request time.

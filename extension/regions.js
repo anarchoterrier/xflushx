@@ -60,3 +60,7 @@ globalThis.matchRecord=(record,rules,includeConnected=true)=>{
  }
  return null;
 };
+
+// Display abbreviations only; region codes are xflushx conventions, not ISO codes.
+globalThis.XFLUSHX_REGION_TAGS=Object.freeze({"r002":"AFR","r015":"NAF","r202":"SSA","r014":"EAF","r017":"MAF","r018":"SAF","r011":"WAF","r019":"AMR","r419":"LAM","r029":"CAR","r013":"CAM","r005":"SAM","r021":"NNA","r142":"ASA","r143":"CAS","r030":"EAS","r035":"SEA","r034":"SHT","r145":"WAS","r150":"EUR","r151":"EEU","r154":"NEU","r039":"SEU","r155":"WEU","r009":"OCE","r053":"ANZ","r054":"MEL","r057":"MIC","r061":"POL","x-north-america":"NAM","x-australasia":"AUL"});
+globalThis.locationTagCode=(value,model=LOCATIONS)=>{const node=model.resolve(value);if(node?.type==='country')return /^[A-Z]{2}$/.test(node.iso2||'')?node.iso2:'XX';return node?.type==='region'?XFLUSHX_REGION_TAGS[node.id]||'XX':'XX';};

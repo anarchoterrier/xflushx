@@ -49,7 +49,7 @@
   const record=id&&data['accountId:'+id];post.country='Location not cached';
   if(record&&record.userId===id&&['known','missing'].includes(record.status)){
    const model=createLocationModel();model.configure({locationAliases:data.locationAliases||{},locationCustom:data.locationCustom||[]});
-   const iso=value=>{const n=model.resolve(value);return n?.type==='country'&&/^[A-Z]{2}$/.test(n.iso2||'')?n.iso2:'XX';};
+   const iso=value=>locationTagCode(value,model);
    post.country=iso(record.label)+' / '+iso(connectedLocation(record.connectedVia))+' · '+(record.label||'Location not provided');
   }
   const base64=await xflushxRenderPostScreenshot(post,async url=>{

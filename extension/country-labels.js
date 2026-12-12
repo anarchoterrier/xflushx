@@ -6,7 +6,7 @@
  function scheduleRender(){if(typeof setTimeout!=='function'){render();return;}if(renderScheduled)return;renderScheduled=true;setTimeout(()=>{renderScheduled=false;render();},30);}
  let config={locationAliases:{},locationCustom:[]};
  function labelFor(record){
-  function code(value){const n=model.resolve(value);return n?.type==='country'&&/^[A-Z]{2}$/.test(n.iso2||'')?n.iso2:'XX';}
+  const code=value=>locationTagCode(value,model);
   const valid=['known','missing'].includes(record.status);
   const based=valid?code(record.label):'XX',via=valid?code(connectedLocation(record.connectedVia)):'XX';
   return {text:based+' / '+via,red:based==='XX'||via==='XX'||based!==via};
@@ -44,7 +44,7 @@
     const name=document.createElement('span');name.textContent=label;name.style.cssText='opacity:.65;white-space:nowrap;';
     const text=document.createElement('strong');text.textContent=value;text.setAttribute('title',value);text.style.cssText='min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;';row.append(name,text);footer.append(row);
    }
-   const note=document.createElement('p');note.textContent='XX means no ISO country code: region, unknown, or unavailable.';note.style.cssText='margin:10px 0 0;opacity:.55;font-family:inherit;font-size:.72em;line-height:1.4;';footer.append(note);
+   const note=document.createElement('p');note.textContent='2 letters: country · 3 letters: region. XX means unknown or unavailable.';note.style.cssText='margin:10px 0 0;opacity:.55;font-family:inherit;font-size:.72em;line-height:1.4;';footer.append(note);
   }
  }
  function placeRepostBadge(link,badge){
@@ -64,18 +64,22 @@
  }
  function render(){
   if(document.hidden)return;
-  const quotes=globalThis.xflushxQuoteAuthors?.()||[];
-  for(const block of [...document.querySelectorAll('[data-testid="User-Name"],[data-testid="UserName"],[data-testid="UserCell"],article'),...quotes.map(q=>q.node)]){
-   const quote=quotes.find(q=>q.node===block);
+  const quotes=globalThis.xflushxQuoteAuthors?.()||[],handled=new Set();
+  // New X headers lack User-Name markers; an article can contain several
+  // independent authors. Inspect their display-name anchors individually.
+  const names=[...document.querySelectorAll('article a[href]')].filter(link=>link.href&&link.querySelector('[dir="auto"]')&&!link.closest?.('[data-testid="tweetText"],[contenteditable="true"]'));
+  const targets=[...names.map(link=>({block:link,direct:link})),...[...document.querySelectorAll('[data-testid="User-Name"],[data-testid="UserName"],[data-testid="UserCell"],article'),...quotes.map(q=>q.node)].map(block=>({block}))];
+  for(const {block,direct}of targets){
+   const quote=direct?null:quotes.find(q=>q.node===block);
    let link=quote?.name,handle=quote?.handle;
-   for(const candidate of quote?[]:block.querySelectorAll('a[href]')){
+   for(const candidate of direct?[direct]:quote?[]:block.querySelectorAll('a[href]')){
     let url;try{url=new URL(candidate.href,location.href);}catch{continue;}
     const match=url.pathname.match(/^\/([A-Za-z0-9_]{1,15})\/?$/);
     if(url.origin===location.origin&&match&&candidate.textContent.trim()){
      link=candidate;handle=match[1].toLowerCase();break;
     }
    }
-   if(!link)continue;
+   if(!link||handled.has(link))continue;handled.add(link);
    const id=identities.get(handle),record=id&&records.get(id);
    let badge=link.querySelector('[data-xflushx-location]');
    if(!record){badge?.remove();continue;}
@@ -100,7 +104,7 @@
    const badgeFamily=nameStyle?.fontFamily||'"TwitterChirp",-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif';
    const palette=display.red?'color:light-dark(#a92342,#ff9bab);background:rgba(231,68,85,.12);border:1px solid rgba(231,68,85,.22);':'color:inherit;background:color-mix(in srgb,currentColor 7%,transparent);border:1px solid color-mix(in srgb,currentColor 14%,transparent);';
    badge.style.cssText='display:inline-flex;flex-shrink:0;align-items:center;vertical-align:middle;font-weight:700;font-size:11px;line-height:16px;letter-spacing:.35px;padding:0 6px;border-radius:6px;margin-inline:5px 2px;white-space:nowrap;font-variant-numeric:tabular-nums;font-style:normal;font-family:'+badgeFamily+';'+palette;
-   const explanation='Account based in: '+(record.label||'not provided')+'; Connected via: '+(record.connectedVia||(record.locationDataVersion===2?'not provided':'not yet checked'))+'. XX means no ISO country code (region, unknown, or unavailable).';
+   const explanation='Account based in: '+(record.label||'not provided')+'; Connected via: '+(record.connectedVia||(record.locationDataVersion===2?'not provided':'not yet checked'))+'. Two letters identify a country; three letters identify a region. XX means unknown, unrecognized, or unavailable.';
    badge.removeAttribute?.('title');badge.setAttribute('aria-label',display.text+'. '+explanation);
   }
   renderHoverCards();

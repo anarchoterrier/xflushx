@@ -1,0 +1,12 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const source=fs.readFileSync('tests/test-extension.cjs','utf8').split('(async()=>{')[0],harness=new Function('require',source+';return harness;')(require);
+(async()=>{const h=harness();await h.send();const key='encounter:99:42';h.data[key]={userId:'42',firstSeen:1,lastSeenAt:2};
+const send=detection=>vm.runInContext('queuedEncounter('+JSON.stringify({userId:'42',handle:'alice',detection})+',"https://x.com")',h.context);
+await send({kind:'reprocess',source:'settings-change'});assert.equal(h.data[key].lastSeenAt,2);
+await send({kind:'reprocess',source:'retry'});assert.equal(h.data[key].lastSeenAt,2);
+const at=Date.now()-1000;await send({kind:'detection',source:'quote-author',detectedAt:at,pagePath:'/home?secret=1#fragment',postPath:'/bob/status/123?tracking=1'});
+assert.equal(h.data[key].lastSeenAt,at);assert.equal(h.data[key].lastDetection.source,'quote-author');assert.equal(h.data[key].lastDetection.pagePath,'/home');assert.equal(h.data[key].lastDetection.postPath,'/bob/status/123');
+await send({kind:'detection',source:'quote-author',detectedAt:at,pagePath:'/home'});assert.equal(h.data[key].detectionHistory.length,1,'retry of the same detection is idempotent');
+await send({kind:'detection',source:'quote-author',detectedAt:Date.now()+100000});assert.equal(h.data[key].lastSeenAt,at,'future timestamps rejected');
+for(let i=1;i<=7;i++){const t=Date.now()-1000;h.data[key].lastSeenAt=t-61000;await send({kind:'detection',source:'post-profile-link',detectedAt:t,pagePath:'https://example.com/private'});}assert.equal(h.data[key].detectionHistory.length,5);assert.equal(h.data[key].lastDetection.pagePath,undefined,'external paths rejected');
+const exported=h.context.exportLocationBaseline(h.data,['99']);assert.ok(!JSON.stringify(exported).includes('lastDetection'));console.log('Reprocessing exclusion, detection provenance, original-time retries, bounded history, safe paths and export privacy passed.');})().catch(e=>{console.error(e);process.exitCode=1;});

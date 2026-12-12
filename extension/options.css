@@ -42,3 +42,7 @@ button.dash-day{border:0;background:transparent;color:var(--text);padding:4px;mi
 .no-location-settings>.bulk-restore-section{margin:20px 0 0}
 
 #rulesPanel>.panel{margin-top:22px}#rulesPanel>.geography-panel{margin-top:20px}.region-rule-help{margin:14px 0 0;padding:14px 16px}.region-rule-help p{margin:7px 0 0}#status:empty{display:none}
+
+#pendingQueue .tablewrap{isolation:isolate}#pendingQueue th{position:sticky;top:0;z-index:2;background:var(--bg);box-shadow:0 1px 0 var(--line)}#pendingQueue td:last-child{white-space:nowrap}
+
+#pendingQueue table{min-width:760px}#pendingQueue td:nth-child(3){min-width:160px}

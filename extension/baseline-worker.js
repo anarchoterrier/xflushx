@@ -35,7 +35,7 @@ async function queueSharedBaseline(){
   if(!matchRecord(record,settings.rules,settings.matchConnectedVia))continue;
   const previous=data['mute:'+viewer+':'+record.userId];if(previous?.status==='muted'||previous&&!previous.rateLimited)continue;
   const queueKey='pendingAccount:'+viewer+':'+record.userId;if(data[queueKey])continue;
-  updates[queueKey]={viewer,origin,userId:record.userId,handle:record.handle,enqueuedAt:Date.now(),source:'bundled'};count++;
+  updates[queueKey]={viewer,origin,userId:record.userId,handle:record.handle,enqueuedAt:Date.now(),source:'bundled',queueReason:'preloaded-list'};count++;
  }
  await chrome.storage.local.set({...updates,[marker]:signature});if(count)await ensureAccountQueueAlarm();return {queued:count};
 }
