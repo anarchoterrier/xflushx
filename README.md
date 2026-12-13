@@ -389,3 +389,28 @@ These abbreviations affect tags, hover details, and post screenshots only; mute 
 | Polynesia | POL |
 | North America | NAM |
 | Australasia | AUL |
+
+
+## Lookup status and cached accounts
+
+Lookup status and Cached accounts are separate collapsible panels. The collapsed status summary includes the pending count and queue state. Cache search and queued-account search are independent. Missing location tags use --, and web interface sources use WEB.
+
+## Reply discovery
+
+Reply discovery is explicitly started from its settings tab. It scans currently recorded muted accounts' available posts, then verified reply authors, using the existing location rules and Always allowed exceptions. Newly found authors enter the normal persistent lookup queue; cached locations and completed rule decisions are reused. The initial source list is fixed rather than recursively expanding to every newly muted author. X can omit replies or historical posts.
+
+The request formats are learned from normal X browsing. Account posts supports UserOriginalsTimeline and legacy UserTweets; post replies uses TweetDetail. If setup is missing, visit a profile's Posts tab and open an ordinary public post. Templates retain the query format, not cookies or authorization headers. Requests share the normal queue's request slots and X cooldowns. Normal discovery targets 10 seconds; the optional two-hour speed trial adapts toward a five-second floor after successful requests. These are configured targets bounded by observed quota headers, not guarantees about X's limits.
+
+Metrics separate new-to-cache and previously cached authors, current rule assessments, and confirmed new tool mutes. A prior cache entry can itself have failed. Mute credit excludes accounts already muted at discovery and accounts subsequently restored. Safe response diagnostics contain structure and IDs rather than post text, response bodies, or authentication values.
+
+### Validate a single thread first
+
+In Reply discovery, use **Test one thread · read only**. Paste an X post URL, choose a maximum of 1, 3 or 10 reply pages, and click **Run read-only test**. This pauses the broad discovery scan. The result lists exact numeric author IDs, example reply links, relationship proof, cached location facts and current rule assessments. Uncached locations remain unknown: the test does not enqueue lookups or issue mute requests. Existing normal queue work is independent and can continue. Copy test results to compare with the visible thread before explicitly resuming background discovery. A bounded sample is not a claim that every reply has been returned by X.
+
+The parser reads modern reply_to_results parent IDs as well as legacy parent IDs. A matching conversation_id_str proves membership in a root thread; it is not substituted for the direct parent. [X documents the conversation ID as the original post ID shared by replies at every depth](https://docs.x.com/x-api/fundamentals/conversation-id). Quoted posts and conflicting numeric identities are excluded. Selecting a reply rather than the root requires a verified parent chain to that selected post.
+
+Version 1.39.6 resets discovery timeline/post checkpoints created by the older parser and leaves the broad scan paused for validation. Previously scanned source timelines are replayed from their first page so their posts can be rediscovered. Historical request counts remain recorded; location cache, mute records, rules, exceptions and the normal lookup queue are preserved. Recovery writes replacement checkpoints before removing obsolete ones and runs once per job.
+
+### Refresh after extension reloads
+
+Reloading or updating an unpacked extension invalidates the extension connection in already-open X tabs. Refresh all open X tabs after reloading the extension. The content script stops stale observers and displays a Refresh tab prompt rather than repeatedly throwing errors. Persisted queues remain saved; detections not yet delivered from an invalidated tab require a fresh page detection.

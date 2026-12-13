@@ -46,3 +46,5 @@ button.dash-day{border:0;background:transparent;color:var(--text);padding:4px;mi
 #pendingQueue .tablewrap{isolation:isolate}#pendingQueue th{position:sticky;top:0;z-index:2;background:var(--bg);box-shadow:0 1px 0 var(--line)}#pendingQueue td:last-child{white-space:nowrap}
 
 #pendingQueue table{min-width:760px}#pendingQueue td:nth-child(3){min-width:160px}
+
+.panel-summary-status{display:inline-block;margin-left:12px;color:var(--sub);font-size:12px;font-weight:400}#pendingQueue .cache-search{margin:0 0 12px}@media(max-width:600px){.panel-summary-status{display:block;margin:6px 0 0 16px}}

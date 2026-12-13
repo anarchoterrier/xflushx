@@ -5,12 +5,7 @@
  let renderScheduled=false;
  function scheduleRender(){if(typeof setTimeout!=='function'){render();return;}if(renderScheduled)return;renderScheduled=true;setTimeout(()=>{renderScheduled=false;render();},30);}
  let config={locationAliases:{},locationCustom:[]};
- function labelFor(record){
-  const code=value=>locationTagCode(value,model);
-  const valid=['known','missing'].includes(record.status);
-  const based=valid?code(record.label):'XX',via=valid?code(connectedLocation(record.connectedVia)):'XX';
-  return {text:based+' / '+via,red:based==='XX'||via==='XX'||based!==via};
- }
+ const labelFor=record=>locationTagPair(record,model);
  const hoverSelector='[data-testid="HoverCard"],[data-testid="UserHoverCard"],[data-testid="profile-hover-card"],#layers [role="tooltip"],[data-base-ui-focusable][data-open][data-side]';
  function renderHoverCards(){
   for(const card of document.querySelectorAll(hoverSelector)){
@@ -44,7 +39,7 @@
     const name=document.createElement('span');name.textContent=label;name.style.cssText='opacity:.65;white-space:nowrap;';
     const text=document.createElement('strong');text.textContent=value;text.setAttribute('title',value);text.style.cssText='min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500;';row.append(name,text);footer.append(row);
    }
-   const note=document.createElement('p');note.textContent='2 letters: country · 3 letters: region. XX means unknown or unavailable.';note.style.cssText='margin:10px 0 0;opacity:.55;font-family:inherit;font-size:.72em;line-height:1.4;';footer.append(note);
+   const note=document.createElement('p');note.textContent='2 letters: country · 3 letters: region · WEB: Web interface. -- means not provided; XX means unrecognized or lookup unsuccessful.';note.style.cssText='margin:10px 0 0;opacity:.55;font-family:inherit;font-size:.72em;line-height:1.4;';footer.append(note);
   }
  }
  function placeRepostBadge(link,badge){
@@ -104,7 +99,7 @@
    const badgeFamily=nameStyle?.fontFamily||'"TwitterChirp",-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif';
    const palette=display.red?'color:light-dark(#a92342,#ff9bab);background:rgba(231,68,85,.12);border:1px solid rgba(231,68,85,.22);':'color:inherit;background:color-mix(in srgb,currentColor 7%,transparent);border:1px solid color-mix(in srgb,currentColor 14%,transparent);';
    badge.style.cssText='display:inline-flex;flex-shrink:0;align-items:center;vertical-align:middle;font-weight:700;font-size:11px;line-height:16px;letter-spacing:.35px;padding:0 6px;border-radius:6px;margin-inline:5px 2px;white-space:nowrap;font-variant-numeric:tabular-nums;font-style:normal;font-family:'+badgeFamily+';'+palette;
-   const explanation='Account based in: '+(record.label||'not provided')+'; Connected via: '+(record.connectedVia||(record.locationDataVersion===2?'not provided':'not yet checked'))+'. Two letters identify a country; three letters identify a region. XX means unknown, unrecognized, or unavailable.';
+   const explanation='Account based in: '+(record.label||'not provided')+'; Connected via: '+(record.connectedVia||(record.locationDataVersion===2?'not provided':'not yet checked'))+'. Two letters identify a country; three letters identify a region. WEB means Web interface; -- means not provided; XX means unrecognized or lookup unsuccessful.';
    badge.removeAttribute?.('title');badge.setAttribute('aria-label',display.text+'. '+explanation);
   }
   renderHoverCards();

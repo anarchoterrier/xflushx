@@ -40,14 +40,16 @@
   publishMetrics(metrics);
   for(const [handle,ids]of bindings)if(ids.size===1){const id=[...ids][0];learned.set(handle,id);publish(handle,id);}
  }
+ function discoveryRecipe(value){try{const u=new URL(value,location.href),m=u.pathname.match(/^(?:\/i\/api)?\/graphql\/([-_A-Za-z0-9]{5,100})\/(UserTweets|UserOriginalsTimeline|TweetDetail)$/);if(!m)return;const recipe={origin:u.origin,path:u.pathname,queryId:m[1],operation:m[2],variables:JSON.parse(u.searchParams.get('variables')||'null'),features:JSON.parse(u.searchParams.get('features')||'{}'),fieldToggles:JSON.parse(u.searchParams.get('fieldToggles')||'{}')};window.postMessage({source:'xlc-discovery-query-v1',recipe},location.origin);}catch{}}
  function graphRequest(value){try{const u=new URL(value,location.href);return (u.origin===location.origin&&u.pathname.startsWith('/i/api/graphql/')||u.origin==='https://api.x.com'&&u.pathname.startsWith('/graphql/'));}catch{return false;}}
  // Observe only responses X already requested. No extra identity lookup,
  // request/header modification, credential capture, or stored response bodies.
  if(typeof window.fetch==='function'){
   const original=window.fetch;
   window.fetch=function(...args){
+   discoveryRecipe(typeof args[0]==='string'?args[0]:args[0] instanceof URL?args[0].href:args[0]?.url);
    const pending=Reflect.apply(original,this,args);
-   if(graphRequest(typeof args[0]==='string'?args[0]:args[0]?.url))pending.then(response=>{
+   if(graphRequest(typeof args[0]==='string'?args[0]:args[0] instanceof URL?args[0].href:args[0]?.url))pending.then(response=>{
     if(response.ok)response.clone().json().then(learnResponse).catch(()=>{});
    }).catch(()=>{});
    return pending;
@@ -55,7 +57,7 @@
  }
  if(typeof XMLHttpRequest!=='undefined'){
   const open=XMLHttpRequest.prototype.open,send=XMLHttpRequest.prototype.send,urls=new WeakMap();
-  XMLHttpRequest.prototype.open=function(method,url,...rest){urls.set(this,url);return Reflect.apply(open,this,[method,url,...rest]);};
+  XMLHttpRequest.prototype.open=function(method,url,...rest){urls.set(this,url);discoveryRecipe(url);return Reflect.apply(open,this,[method,url,...rest]);};
   XMLHttpRequest.prototype.send=function(...args){
    if(graphRequest(urls.get(this)))this.addEventListener('load',()=>{try{if(this.status>=200&&this.status<300)learnResponse(this.responseType==='json'?this.response:JSON.parse(this.responseText));}catch{}},{once:true});
    return Reflect.apply(send,this,args);

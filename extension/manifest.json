@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "xflushx",
-  "version": "1.38.13",
+  "version": "1.39.6",
   "description": "Customize your X feed with location mute rules, account insights, ad and autoplay controls, clean links, and media tools.",
   "background": {
     "service_worker": "background.js"
@@ -37,6 +37,7 @@
         "https://twitter.com/*"
       ],
       "js": [
+        "reply-discovery-model.js",
         "geography.js",
         "regions.js",
         "quote-authors.js",
@@ -48,6 +49,7 @@
         "country-labels.js",
         "hide-ads.js",
         "post-screenshot-render.js",
+        "reply-discovery-menu.js",
         "post-screenshot.js",
         "follower-metrics.js",
         "flag-data.js",

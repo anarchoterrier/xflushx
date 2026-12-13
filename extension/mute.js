@@ -1,10 +1,18 @@
 (() => {
  const identities=new Map(),encountered=new Map(),queue=[],queued=new Set(),detections=new Map();let running=false,enabled=false,discoverBrowse=false;
- let scanScheduled=false;
- function scheduleScan(){if(typeof setTimeout!=='function'){scan();return;}if(scanScheduled)return;scanScheduled=true;setTimeout(()=>{scanScheduled=false;scan();},30);}
- function enqueue(userId,detection){if(detection&&(!detections.has(userId)||detection.kind==='detection'))detections.set(userId,detection);if(!queued.has(userId)){queued.add(userId);queue.push(userId);}}
+ let scanScheduled=false,stopped=false,scanTimer,pumpTimer;
+ function invalidContext(error){return /Extension context invalidated/i.test(String(error?.message||error));}
+ function stopInvalidated(){if(stopped)return;stopped=true;enabled=false;queue.length=0;queued.clear();detections.clear();if(typeof clearInterval==='function'){clearInterval(scanTimer);clearInterval(pumpTimer);}observer.disconnect?.();
+  if(typeof document.createElement!=='function'||document.getElementById?.('xflushx-refresh-required'))return;const notice=document.createElement('div'),text=document.createElement('span'),button=document.createElement('button');notice.id='xflushx-refresh-required';notice.setAttribute('role','status');notice.style.cssText='position:fixed;bottom:16px;left:16px;z-index:2147483647;display:flex;align-items:center;gap:12px;max-width:min(520px,calc(100vw - 32px));padding:12px 16px;border:1px solid #6b8f86;border-radius:12px;background:#1c302c;color:#fff;font:14px/1.4 system-ui,sans-serif;box-shadow:0 4px 20px #0004;';text.textContent='xflushx was reloaded. Refresh this X tab to resume account discovery.';button.type='button';button.textContent='Refresh tab';button.style.cssText='flex-shrink:0;padding:7px 10px;border:1px solid #abc8bf;border-radius:7px;color:inherit;background:transparent;font:inherit;cursor:pointer;';button.onclick=()=>location.reload();notice.append(text,button);(document.body||document.documentElement)?.append(notice);
+ }
+ async function sendBackground(message){try{return await chrome.runtime.sendMessage(message);}catch(error){if(invalidContext(error))stopInvalidated();throw error;}}
+ function scheduleScan(){if(stopped)return;if(typeof setTimeout!=='function'){scan();return;}if(scanScheduled)return;scanScheduled=true;setTimeout(()=>{scanScheduled=false;scan();},30);}
+ function enqueue(userId,detection){if(stopped)return;if(detection&&(!detections.has(userId)||detection.kind==='detection'))detections.set(userId,detection);if(!queued.has(userId)){queued.add(userId);queue.push(userId);}}
  function detection(source,node){const article=node?.closest?.('article');const post=article?.querySelector?.('a[href*="/status/"]');let postPath;try{postPath=new URL(post.href,location.origin).pathname;}catch{}return {kind:'detection',source,detectedAt:Date.now(),pagePath:location.pathname||'/',...(postPath?{postPath}:{})};}
  window.addEventListener('message',event=>{
+  if(stopped)return;
+  if(event.source===window&&event.origin===location.origin&&event.data?.source==='xlc-discovery-query-v1'){const recipe=globalThis.replyDiscoveryRecipe?.(event.data.recipe);if(recipe)sendBackground({type:'observe-discovery-query',recipe}).catch(()=>{});return;}
+
   if(event.source!==window||event.origin!==location.origin||event.data?.source!=='xlc-identity-v1')return;
   const {handle,userId}=event.data;
   if(typeof handle!=='string'||!/^[a-zA-Z0-9_]{1,15}$/.test(handle)||typeof userId!=='string'||!/^\d{1,25}$/.test(userId))return;
@@ -18,6 +26,7 @@
   if(changed)scheduleScan();
  });
  const observer=new IntersectionObserver(entries=>{
+  if(stopped)return;
   for(const entry of entries){if(!entry.isIntersecting)continue;
    const link=entry.target;if(discoveryOnly.has(link)&&(!discoverBrowse||!discoveryPage())){observer.unobserve(link);watched.delete(link);continue;}const handle=link.dataset.xlcHandle,userId=identities.get(handle);
    if(!userId)continue;
@@ -54,17 +63,17 @@
   if(running||!enabled||!queue.length)return;
   running=true;const userId=queue.shift();queued.delete(userId);const detection=detections.get(userId)||{kind:'reprocess',source:'retry'};detections.delete(userId);
   try{
-   const result=await chrome.runtime.sendMessage({type:'encounter',userId,handle:encountered.get(userId),detection});
+   const result=await sendBackground({type:'encounter',userId,handle:encountered.get(userId),detection});
    if(result?.retryAfter||result?.paused||result?.skipped)enqueue(userId,{kind:'reprocess',source:'retry'});
   }catch{enqueue(userId,detection);}finally{running=false;}
  }
- chrome.storage.local.get({enabled:false,discoverBrowse:false},s=>{enabled=s.enabled;discoverBrowse=s.discoverBrowse===true;scan();});
- chrome.storage.onChanged.addListener((changes,area)=>{
-  if(area!=='local')return;
+ try{chrome.storage.local.get({enabled:false,discoverBrowse:false},s=>{if(stopped)return;enabled=s.enabled;discoverBrowse=s.discoverBrowse===true;scan();});}catch(error){if(invalidContext(error))stopInvalidated();else throw error;}
+ try{chrome.storage.onChanged.addListener((changes,area)=>{
+  if(stopped||area!=='local')return;
   if(changes.enabled)enabled=changes.enabled.newValue===true;
   if(changes.discoverBrowse)discoverBrowse=changes.discoverBrowse.newValue===true;
   if(changes.rules||changes.enabled||changes.cacheResetAt||changes.locationAliases||changes.locationCustom||changes.missingLocationAction||changes.matchConnectedVia)for(const userId of encountered.keys())enqueue(userId,{kind:'reprocess',source:'settings-change'});
   scan();
- });
- setInterval(scan,1500);setInterval(pump,2000);
+ });}catch(error){if(invalidContext(error))stopInvalidated();else throw error;}
+ if(!stopped){scanTimer=setInterval(scan,1500);pumpTimer=setInterval(pump,2000);}
 })();

@@ -8,8 +8,9 @@ async function scheduleRateLimit(response){
  const resetTime=reset?Number(reset)*1000:NaN;
  const advertised=[retryTime,resetTime].filter(t=>Number.isFinite(t)&&t>now);
  if(advertised.length)until=Math.max(...advertised)+5000;
+ const source=(data.rateLimitUntil||0)>until?(data.rateLimitSource||'Existing cooldown'):advertised.length?'X response headers + 5s buffer':'Fallback backoff (no usable X deadline)';
  until=Math.max(until,data.rateLimitUntil||0);
- await chrome.storage.local.set({rateLimitUntil:until,rateLimitStrikes:strikes,rateLimitLastAt:now,pauseReason:'X returned HTTP 429',nextRequestAt:until});
+ await chrome.storage.local.set({rateLimitUntil:until,rateLimitSource:source,rateLimitStrikes:strikes,rateLimitLastAt:now,pauseReason:'X returned HTTP 429',nextRequestAt:until});
  await chrome.alarms?.create('xflushx-rate-limit',{when:until});return until;
 }
 async function recoverRateLimit(){

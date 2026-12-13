@@ -19,8 +19,9 @@ globalThis.X_API = (() => {
    let detail=typeof first.message==='string'?first.message.replace(/[\x00-\x1F\x7F]/g,' ').replace(/\s+/g,' ').trim():'';
    if(csrf?.length>=8)detail=detail.split(csrf).join('[redacted]');
    detail=detail.split(bearer).join('[redacted]').replace(/Bearer\s+[^\s]+/gi,'Bearer [redacted]').slice(0,240);
-   const e=new Error('X returned an API error ('+code+')'+(detail?': '+detail:'.'));e.pause=true;throw e;
+   const e=new Error('X returned an API error ('+code+')'+(detail?': '+detail:'.'));e.accountUnavailable=options.replyDiscovery&&['50','63','144','179'].includes(code);e.pause=!e.accountUnavailable;if(options.replyDiscovery&&['88','RateLimitExceeded','RATE_LIMIT_EXCEEDED'].includes(code)){await scheduleRateLimit(response);e.rateLimited=true;}throw e;
   }
+  if(options.replyDiscovery){const get=name=>response.headers?.get?.(name),remaining=get('x-rate-limit-remaining'),limit=get('x-rate-limit-limit'),reset=get('x-rate-limit-reset');const quota=[remaining,limit,reset].every(value=>value!==null&&value!==undefined&&/^\d+$/.test(String(value)))&&Number.isSafeInteger(Number(remaining))&&Number(limit)>0&&Number(remaining)<=Number(limit)&&Number.isSafeInteger(Number(reset)*1000)?{remaining:Number(remaining),limit:Number(limit),reset:Number(reset)*1000}:null;return {data,quota};}
   return data;
  }
  async function observeResponseFollowers(data,expectedIds){
@@ -127,5 +128,6 @@ globalThis.X_API = (() => {
   if(counts.size!==1)throw Error('X did not return a usable, unambiguous follower count.');
   return {userId:expectedId,followersCount:[...counts][0]};
  }
- return {lookup,mute,unmute,muteState,listMutes,followerProfile,defaultQuery};
+ async function discoveryPage(recipe,variables,csrf){const safe=replyDiscoveryRecipe(recipe);if(!safe)throw Error('Invalid discovery request template.');const params=new URLSearchParams({variables:JSON.stringify(variables)});if(Object.keys(safe.features).length)params.set('features',JSON.stringify(safe.features));if(Object.keys(safe.fieldToggles).length)params.set('fieldToggles',JSON.stringify(safe.fieldToggles));return request(safe.origin,safe.path+'?'+params,csrf,undefined,{replyDiscovery:true});}
+ return {lookup,mute,unmute,muteState,listMutes,followerProfile,defaultQuery,discoveryPage};
 })();

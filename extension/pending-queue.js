@@ -8,10 +8,10 @@ globalThis.pendingAccountRows=function(data,query=''){
   if(!data.enabled)status+=' · automatic muting off';
   else if(data.rateLimitUntil>Date.now())status+=' · cooldown';
   else if(data.pauseReason)status+=' · queue paused';
-  const reasons={'new-detection':'New account detected','rules-changed':'Rules changed','manual-recheck':'Manual re-check','failed-lookup-retry':'Retrying failed lookup','preloaded-list':'Preloaded account list','reprocessing':'Account reprocessing'};
+  const reasons={'new-detection':'New account detected','rules-changed':'Rules changed','manual-recheck':'Manual re-check','failed-lookup-retry':'Retrying failed lookup','preloaded-list':'Preloaded account list','reprocessing':'Account reprocessing','reply-discovery':'Reply discovery'};
   const reason=job.recheckAt?'Manual re-check':job.retryLookupAt?'Retrying failed lookup':reasons[job.queueReason]||(job.source==='bundled'?'Preloaded account list':'Reason not recorded');
   const detection=job.detection||data['encounter:'+job.viewer+':'+job.userId]?.lastDetection;
-  const sources={'profile-heading':'Profile page','profile-link':'Profile link','post-profile-link':'Post','account-card':'Account card','browse-discovery':'Search / list page','quote-author':'Quoted post'};
+  const sources={'profile-heading':'Profile page','profile-link':'Profile link','post-profile-link':'Post','account-card':'Account card','browse-discovery':'Search / list page','quote-author':'Quoted post','reply-discovery':'Replies to post'};
   const detectedIn=sources[detection?.source]||'Not recorded';
   let detectedUrl;try{const u=new URL(detection?.postPath||detection?.pagePath,job.origin||'https://x.com');if(detection&&(detection.postPath||detection.pagePath)&&['https://x.com','https://twitter.com'].includes(u.origin))detectedUrl=u.origin+u.pathname;}catch{}
   return {...job,status,reason,detectedIn,detectedUrl};

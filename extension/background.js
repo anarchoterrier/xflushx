@@ -1,4 +1,4 @@
-importScripts('update-checker.js');
+importScripts('update-checker.js','reply-discovery-model.js','reply-discovery-worker.js','reply-discovery-test.js');
 importScripts('profile-stats.js','account-availability.js','rule-evaluation.js','post-screenshot-worker.js','geography.js','regions.js','rate-limit.js','location-pacing.js','api.js','mute-reconcile.js','mute-history.js','video-actions.js','baseline-model.js','baseline-worker.js','follower-enrichment.js','bulk-restore.js');
 // One writer across tabs. Persist before I/O: interrupted requests are not retried.
 let tail=Promise.resolve();
@@ -10,6 +10,9 @@ async function retireFollowerMaintenance(){
 }
 Promise.resolve().then(retireFollowerMaintenance).catch(()=>{});
 chrome.runtime.onMessage.addListener((message,sender,reply)=>{
+ if(sender.url?.split('#')[0]===chrome.runtime.getURL?.('options.html')&&['start-discovery-test','pause-discovery-test'].includes(message.type)){tail=tail.catch(()=>{}).then(()=>replyDiscoveryTestCommand(message)).then(reply,error=>reply({error:error.message}));return true;}
+ if(sender.url?.split('#')[0]===chrome.runtime.getURL?.('options.html')&&['start-reply-discovery','pause-reply-discovery','resume-reply-discovery','start-discovery-speed-trial','stop-discovery-speed-trial'].includes(message.type)){tail=tail.catch(()=>{}).then(()=>replyDiscoveryCommand(message)).then(reply,error=>reply({error:error.message}));return true;}
+
  if(sender.url?.split('#')[0]===chrome.runtime.getURL?.('options.html')&&['preview-bulk-restore','start-bulk-restore','stop-bulk-restore','resume-bulk-restore'].includes(message.type)){tail=tail.catch(()=>{}).then(()=>bulkRestoreCommand(message)).then(reply,error=>reply({error:error.message}));return true;}
  if(sender.url?.split('#')[0]===chrome.runtime.getURL?.('options.html')&&message.type==='sync-mutes'){
 
@@ -35,6 +38,8 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
  }
  let origin;try{origin=new URL(sender.url).origin;}catch{return;}
  if(!['https://x.com','https://twitter.com'].includes(origin))return;
+ if(message.type==='observe-discovery-query'){observeDiscoveryRecipe(message.recipe).then(reply,error=>reply({error:error.message}));return true;}
+ if(message.type==='scan-post-replies'){tail=tail.catch(()=>{}).then(()=>replyDiscoveryCommand({...message,type:'start-reply-discovery'})).then(reply,error=>reply({error:error.message}));return true;}
  if(message.type==='observe-account-types'){queueAccountTypeObservations(message.accounts).then(reply,error=>reply({error:error.message}));return true;}
  if(message.type==='observe-followers'){queueFollowerObservations(message.accounts).then(reply,error=>reply({error:error.message}));return true;}
  if(['post-screenshot-asset','post-screenshot-save'].includes(message.type)){
@@ -143,6 +148,7 @@ async function processEncounter(message,origin){
  await chrome.storage.local.set({[muteKey]:result,nextRequestAt:Date.now()+30000,lastRequestKind:'core'});
  try{const response=await X_API.mute(origin,record.userId,csrf,name);result.status='muted';result.source=response.source==='legacy'&&previous?'tool':response.source;if(response.source==='legacy'&&previous){result.attribution='inferred-after-attempt';result.time=previous.time||result.time;}result.verification=response.verification||(previous?'existing-state-after-prior-attempt':'existing-state');if(response.source==='legacy'&&previous?.status==='muted'){Object.assign(result,previous,{stateCheckedAt:Date.now()});delete result.error;}}
  catch(error){result.status=error.accountUnavailable?'unavailable':'failed';result.rateLimited=error.rateLimited===true;result.error=error.message;if(error.accountUnavailable)await markAccountUnavailable(record.userId,name,error);if(error.pause)await chrome.storage.local.set({pauseReason:error.message});}
+ if(result.status==='muted'&&result.source==='tool')result.confirmedAt=Date.now();
  await chrome.storage.local.set({[muteKey]:result});
  if(record.status==='rate-limited'||result.rateLimited)return {paused:'X returned HTTP 429'};
  return {cached:true,status:record.status,mute:result.status};
@@ -225,7 +231,7 @@ async function protectUnmute(message){
 }
 
 // Persist pending work independently of lookup results and the visible tab.
-async function queuedEncounter(message,origin,fromDrain=false){
+async function queuedEncounter(message,origin,fromDrain=false,queueOnly=false){
  const {viewer}=await readSession(origin),{userId,handle}=message;
  if(!/^\d{1,25}$/.test(userId||'')||typeof userId!=='string'||!/^[A-Za-z0-9_]{1,15}$/.test(handle||'')||!viewer)return {skipped:true};
  if(!(await chrome.storage.local.get({enabled:false})).enabled)return {disabled:true};
@@ -238,9 +244,9 @@ async function queuedEncounter(message,origin,fromDrain=false){
   const now=Date.now(),seen=before[seenKey],input=message.detection;
   const at=input?.kind==='detection'?input.detectedAt:now;
   if(Number.isFinite(at)&&at>0&&at<=now&&(!seen||at>(seen.lastSeenAt||seen.firstSeen||0))){
-   const sources=['profile-heading','profile-link','post-profile-link','account-card','browse-discovery','quote-author'];
+   const sources=['profile-heading','profile-link','post-profile-link','account-card','browse-discovery','quote-author','reply-discovery'];
    const safePath=value=>{try{const u=new URL(value,origin);return u.origin===origin?u.pathname.slice(0,512):undefined;}catch{return undefined;}};
-   const detection={at,source:sources.includes(input?.source)?input.source:'legacy-unspecified',pagePath:safePath(input?.pagePath||'/'),...(input?.postPath?{postPath:safePath(input.postPath)}:{})};
+   const detection={at,source:sources.includes(input?.source)?input.source:'legacy-unspecified',pagePath:safePath(input?.pagePath||'/'),...(input?.postPath?{postPath:safePath(input.postPath)}:{}),...(input?.replyPath?{replyPath:safePath(input.replyPath)}:{})};
    if(!seen||at-(seen.lastSeenAt||seen.firstSeen||0)>=60000)await chrome.storage.local.set({[seenKey]:{...seen,userId,firstSeen:seen?.firstSeen||at,lastSeenAt:at,lastDetection:detection,detectionHistory:[...(seen?.detectionHistory||[]),detection].slice(-5)}});
   }
  }
@@ -251,10 +257,11 @@ async function queuedEncounter(message,origin,fromDrain=false){
  if(current||decision){if(!current)await rememberEvaluation(before,viewer,userId,policy,decision);if(existing)await chrome.storage.local.remove(key);return {cached:true,evaluated:true,outcome:decision||stamp.outcome};}
  if(!existing||existing.handle!==handle||existing.origin!==origin){
   const encounter=(await chrome.storage.local.get(seenKey))[seenKey];
-  const queueReason=existing?.queueReason||(message.detection?.source==='settings-change'?'rules-changed':message.detection?.kind==='reprocess'?'reprocessing':stamp&&stamp.policyToken!==policy.token?'rules-changed':'new-detection');
+  const queueReason=existing?.queueReason||(message.queueReason==='reply-discovery'?'reply-discovery':message.detection?.source==='settings-change'?'rules-changed':message.detection?.kind==='reprocess'?'reprocessing':stamp&&stamp.policyToken!==policy.token?'rules-changed':'new-detection');
   await chrome.storage.local.set({[key]:{...existing,viewer,userId,handle,origin,enqueuedAt:existing?.enqueuedAt||Date.now(),queueReason,detection:existing?.detection||encounter?.lastDetection}});
  }
  await ensureAccountQueueAlarm();
+ if(queueOnly)return {queued:true};
  if(!fromDrain){const data=await chrome.storage.local.get(null),first=orderedAccountQueue(data,viewer)[0];if(first&&first[0]!==key)return {queued:true};}
  const result=await processEncounter(message,origin);
  if(!result?.paused&&!result?.retryAfter&&!result?.skipped&&!result?.disabled){const after=await chrome.storage.local.get(null);if(evaluationPolicySignature(after)===policy.signature){await rememberEvaluation(after,viewer,userId,policy,result?.mute||result?.status||'Processed');await chrome.storage.local.remove(key);}}
@@ -347,4 +354,4 @@ async function refreshAccountFollowers(message){
  return {...result,followersObservedAt:saved['profileStats:'+message.userId]?.observedAt};
 }
 
-async function runLookupWork(){await drainBulkRestore();const data=await chrome.storage.local.get(null);if(data.lastRequestKind==='core')await drainFollowerEnrichment();await drainAccountQueue();await enrichOneMute();if(data.lastRequestKind!=='core')await drainFollowerEnrichment();}
+async function runLookupWork(){await drainBulkRestore();const data=await chrome.storage.local.get(null);if(data.lastRequestKind==='core')await drainReplyDiscovery();if(data.lastRequestKind==='core')await drainFollowerEnrichment();await drainAccountQueue();await enrichOneMute();if(data.lastRequestKind!=='core')await drainFollowerEnrichment();if(data.lastRequestKind!=='core')await drainReplyDiscovery();}

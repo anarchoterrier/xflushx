@@ -49,8 +49,7 @@
   const record=id&&data['accountId:'+id];post.country='Location not cached';
   if(record&&record.userId===id&&['known','missing'].includes(record.status)){
    const model=createLocationModel();model.configure({locationAliases:data.locationAliases||{},locationCustom:data.locationCustom||[]});
-   const iso=value=>locationTagCode(value,model);
-   post.country=iso(record.label)+' / '+iso(connectedLocation(record.connectedVia))+' · '+(record.label||'Location not provided');
+   post.country=locationTagPair(record,model).text+' · '+(record.label||'Location not provided');
   }
   const base64=await xflushxRenderPostScreenshot(post,async url=>{
    const result=await request({type:'post-screenshot-asset',url});const bytes=Uint8Array.from(atob(result.base64),c=>c.charCodeAt(0));return createImageBitmap(new Blob([bytes],{type:result.mime}));
@@ -92,6 +91,8 @@
    const post=active.post,extractionError=active.error;
    button.onclick=async event=>{event.preventDefault();event.stopPropagation();button.disabled=true;label.textContent='Creating PNG…';try{if(!post)throw Error(extractionError||'Could not read this post.');await screenshot({...post});label.textContent='PNG ready to save';}catch(error){label.textContent='Try screenshot again';button.disabled=false;button.title=error.message;const status=document.createElement('div');status.setAttribute('role','status');status.textContent=error.message;status.style.cssText='padding:8px 16px;max-width:280px;font-size:12px;color:inherit;';status.style.fontFamily=family;insertionTarget.append(status);}};
    insertionTarget.append(button);
+   if(globalThis.xflushxScanPostReplies){const scan=document.createElement('button'),scanLabel=document.createElement('span');scan.type='button';scan.className=button.className;scan.setAttribute('role','menuitem');scan.setAttribute('data-xflushx-reply-scan','');scan.style.cssText=button.style.cssText;for(const key of ['padding','gap','fontFamily','fontSize','fontWeight','lineHeight','fontStyle','color'])scan.style[key]=button.style[key];const scanIcon=xflushxMenuIcon('scan');scanIcon.style.width=icon.style.width;scanIcon.style.height=icon.style.height;scanLabel.textContent='Scan reply accounts';scanLabel.style.cssText='font:inherit;color:inherit;';scan.append(scanIcon,scanLabel);scan.onmouseenter=()=>scan.style.background='color-mix(in srgb,currentColor 7%,transparent)';scan.onmouseleave=()=>scan.style.background='transparent';const article=active.article;scan.onclick=async event=>{event.preventDefault();event.stopPropagation();scan.disabled=true;scanLabel.textContent='Starting background scan…';try{const result=await xflushxScanPostReplies(post||article);scanLabel.textContent=result.state==='paused'?'Added · discovery is paused':'Scanning · see Reply discovery';}catch(error){scan.disabled=false;scanLabel.textContent='Try reply scan again';scan.title=error.message;}};insertionTarget.append(scan);}
+
   }
  }
  function schedule(){if(scheduled)return;scheduled=true;setTimeout(()=>{scheduled=false;augment();},40);}
