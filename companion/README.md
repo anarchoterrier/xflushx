@@ -1,0 +1,25 @@
+# xflushx companion (experimental phase 1)
+
+A local, single-viewer dashboard snapshot and manual submission inbox. Python 3.9+ standard library and SQLite; no Node, Chromium, Docker, or external dependencies on the Pi. No authenticated X processing, remote rule writes, or automatic inbox draining in this phase. The desktop extension remains the source of truth. Submitting URLs does not fetch them.
+
+## Run locally first
+From the repository root, on Raspberry Pi OS or another Linux host:
+
+```sh
+mkdir -p ~/.local/share/xflushx
+chmod 700 ~/.local/share/xflushx
+export XFLUSHX_TOKEN="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+printf '%s\n' "$XFLUSHX_TOKEN"
+python3 companion/server.py --db ~/.local/share/xflushx/companion.sqlite
+```
+
+Open http://127.0.0.1:8765 and enter the generated token. For a trusted private LAN, stop the server and run the same command with `--bind YOUR_PI_LAN_IP`; use that IP in the desktop and iPad browsers. Never port-forward the service; use a trusted VPN or HTTPS reverse proxy for encrypted traffic. Plain HTTP does not protect the token or rules from LAN eavesdropping. Keep the token secret; use a new one if compromised. Use a reserved Pi IP and verify port 8765 is unused. It does not use or change AdGuard ports. No automatic startup is configured yet.
+
+Reload the unpacked extension from this branch in Chrome (use the same installation, do not remove it). Refresh X tabs. Open Settings → Optional local companion server, select the X account, enter the origin and token and publish. Optional five-minute publishing only happens while the setup tab remains open. Browser throttling/sleep can delay it. Only one selected account's latest snapshot is retained; the server does not know the viewer ID. Dashboard and activity totals reflect the last publication and the original extension model, not live X data. Rules are a read-only list and key settings, not an editable copy.
+
+For an iOS Shortcut, accept URLs and text in the share sheet, then use Get Contents of URL with POST to `http://YOUR_PI_LAN_IP:8765/api/inbox`, JSON body `{"url": Shortcut Input}` (extract the X URL first for text input), and Authorization header `Bearer YOUR_TOKEN`. Keep the token private; do not share the configured Shortcut. Or paste a link into the dashboard. Only canonical profile and status links are accepted; duplicates are ignored; review or delete reviewed entries from the dashboard. The inbox displays up to 200 latest entries, with unreviewed first. Manually open submitted URLs in desktop Chrome; nothing is sent to X automatically.
+
+## Data and resource limits
+SQLite stores only a bounded, validated aggregate snapshot and manually submitted profile/post URLs and review timestamps. The extension does not send its storage dump, target IDs, handles or cookies as part of snapshots. Rule and location labels may be personal; keep the server private. Token lives in browser tab memory; no hardcoded secret. The optional Chrome host grant only applies to the selected host, and can be revoked in browser settings. No remote requests are issued by the server.
+
+Stop the service before copying its SQLite file to a private NAS backup. Test memory and storage headroom before configuring persistent startup. Run `python3 -m unittest discover -s companion -p 'test_*.py'` and `node tests/test-companion-model.cjs` to validate the phase-one implementation.
