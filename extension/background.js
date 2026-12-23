@@ -1,7 +1,8 @@
-importScripts('update-checker.js','reply-discovery-model.js','reply-discovery-worker.js','reply-discovery-test.js');
-importScripts('profile-stats.js','account-availability.js','rule-evaluation.js','post-screenshot-worker.js','geography.js','regions.js','rate-limit.js','location-pacing.js','api.js','mute-reconcile.js','mute-history.js','video-actions.js','baseline-model.js','baseline-worker.js','follower-enrichment.js','bulk-restore.js');
+importScripts('worker-storage.js');
+importScripts('update-checker.js','reply-discovery-model.js','reply-discovery-worker.js','reply-discovery-test-migration.js');
+importScripts('profile-stats.js','account-availability.js','rule-evaluation.js','post-screenshot-worker.js','geography.js','regions.js','rate-limit.js','location-pacing.js','lookup-throughput.js','api.js','mute-reconcile.js','mute-history.js','video-actions.js','baseline-model.js','baseline-worker.js','follower-enrichment.js','bulk-restore.js');
 // One writer across tabs. Persist before I/O: interrupted requests are not retried.
-let tail=Promise.resolve();
+let tail=Promise.resolve(),lookupWorkQueued=false,queuedLookupContext;
 // Retire the completed maintenance job without deleting collected follower facts.
 async function retireFollowerMaintenance(){
  await chrome.alarms?.clear?.('xflushx-follower-backfill');
@@ -10,7 +11,6 @@ async function retireFollowerMaintenance(){
 }
 Promise.resolve().then(retireFollowerMaintenance).catch(()=>{});
 chrome.runtime.onMessage.addListener((message,sender,reply)=>{
- if(sender.url?.split('#')[0]===chrome.runtime.getURL?.('options.html')&&['start-discovery-test','pause-discovery-test'].includes(message.type)){tail=tail.catch(()=>{}).then(()=>replyDiscoveryTestCommand(message)).then(reply,error=>reply({error:error.message}));return true;}
  if(sender.url?.split('#')[0]===chrome.runtime.getURL?.('options.html')&&['start-reply-discovery','pause-reply-discovery','resume-reply-discovery','start-discovery-speed-trial','stop-discovery-speed-trial'].includes(message.type)){tail=tail.catch(()=>{}).then(()=>replyDiscoveryCommand(message)).then(reply,error=>reply({error:error.message}));return true;}
 
  if(sender.url?.split('#')[0]===chrome.runtime.getURL?.('options.html')&&['preview-bulk-restore','start-bulk-restore','stop-bulk-restore','resume-bulk-restore'].includes(message.type)){tail=tail.catch(()=>{}).then(()=>bulkRestoreCommand(message)).then(reply,error=>reply({error:error.message}));return true;}
@@ -111,7 +111,7 @@ async function processEncounter(message,origin){
  if((await chrome.storage.local.get('allow:'+viewer+':'+userId))['allow:'+viewer+':'+userId])return {protected:true};
  await checkRateLimit().catch(()=>{});
  await migrateCache();
- let settings=await chrome.storage.local.get({enabled:false,rules:[],pauseReason:'',nextRequestAt:0,queryId:X_API.defaultQuery});
+ let settings=await chrome.storage.local.get({enabled:false,rules:[],pauseReason:'',nextRequestAt:0,locationNextRequestAt:0,queryId:X_API.defaultQuery});
  if(!settings.enabled)return {disabled:true};
  const name=handle.toLowerCase(),key='accountId:'+userId;
  let record=(await chrome.storage.local.get(key))[key];
@@ -119,37 +119,40 @@ async function processEncounter(message,origin){
  const retryLookup=record?.status==='failed'&&lookupJob?.retryLookupAt>(record.checkedAt||0);
  if(!record||retryLookup){
   if(settings.pauseReason)return {paused:settings.pauseReason};
-  if(Date.now()<settings.nextRequestAt)return {retryAfter:settings.nextRequestAt-Date.now()};
+  if(Date.now()<Math.max(settings.nextRequestAt,settings.locationNextRequestAt||0))return {retryAfter:Math.max(settings.nextRequestAt,settings.locationNextRequestAt||0)-Date.now()};
   record={userId,handle:name,status:'interrupted',label:'',checkedAt:Math.max(Date.now(),lookupJob?.retryLookupAt||0),error:'Lookup did not finish. Clear this entry to retry.'};
   await reserveLocationRequest({[key]:record});
   try{Object.assign(record,await X_API.lookup(origin,name,csrf,settings.queryId,userId),{error:''});}
-  catch(error){record.status=error.rateLimited?'rate-limited':'failed';record.error=error.message;if(error.pause)await chrome.storage.local.set({pauseReason:error.message});}
+  catch(error){record.status=error.serverBusy?'server-busy':error.rateLimited?'rate-limited':'failed';record.error=error.message;if(error.pause)await chrome.storage.local.set({pauseReason:error.message});}
   await chrome.storage.local.set({[key]:record});
+  await recordLookupCompletion(viewer,record.status).catch(()=>{});
  }else if(record.handle!==name){record.handle=name;await chrome.storage.local.set({[key]:record});}
- settings=await chrome.storage.local.get({enabled:false,rules:[],pauseReason:'',nextRequestAt:0,locationAliases:{},locationCustom:[],missingLocationAction:'allow',matchConnectedVia:true,retryFailedMutesAt:0});
+ settings=await chrome.storage.local.get({enabled:false,rules:[],pauseReason:'',nextRequestAt:0,muteNextRequestAt:0,locationAliases:{},locationCustom:[],missingLocationAction:'allow',muteLocationWarning:false,matchConnectedVia:true,retryFailedMutesAt:0});
  LOCATIONS.configure(settings);
  await catchLocation(record);
  if(['known','missing'].includes(record.status))await queueMissingFollower({viewer,origin,userId:record.userId,handle:name});
+ if(record.status==='server-busy')return {paused:'X temporarily over capacity'};
  if(record.status==='rate-limited')return {paused:'X returned HTTP 429'};
  const missingMatch=record.status==='missing'&&settings.missingLocationAction==='mute';
- const locationMatch=matchRecord(record,settings.rules,settings.matchConnectedVia);
+ const locationMatch=matchRecord(record,settings.rules,settings.matchConnectedVia)||(settings.muteLocationWarning===true&&record.locationAccurate===false&&['known','missing'].includes(record.status)?{field:'Location accuracy',rule:'Location accuracy warning'}:null);
  if(!settings.enabled||(!missingMatch&&!locationMatch)||!record.userId||record.userId===viewer)return {cached:true,status:record.status};
  const muteKey=`mute:${viewer}:${record.userId}`;
  const previous=(await chrome.storage.local.get(muteKey))[muteKey];
  const queued=(await chrome.storage.local.get('pendingAccount:'+viewer+':'+record.userId))['pendingAccount:'+viewer+':'+record.userId];
  const recheck=queued?.recheckAt>(previous?.time||0);
  if(previous?.status==='muted'&&!recheck)return {cached:true,status:record.status,mute:'muted'};
- if(previous&&previous.status!=='unavailable'&&!recheck&&!previous.rateLimited&&!(settings.retryFailedMutesAt>(previous.time||0)))return {cached:true,status:record.status,mute:previous.status,error:previous.error||'Earlier mute attempt interrupted. Resume the queue to retry.'};
+ if(previous&&previous.status!=='unavailable'&&previous.status!=='server-busy'&&!recheck&&!previous.rateLimited&&!(settings.retryFailedMutesAt>(previous.time||0)))return {cached:true,status:record.status,mute:previous.status,error:previous.error||'Earlier mute attempt interrupted. Resume the queue to retry.'};
  if(settings.pauseReason)return {paused:settings.pauseReason};
- if(Date.now()<settings.nextRequestAt)return {retryAfter:settings.nextRequestAt-Date.now()};
+ if(Date.now()<Math.max(settings.nextRequestAt,settings.muteNextRequestAt||0))return {retryAfter:Math.max(settings.nextRequestAt,settings.muteNextRequestAt||0)-Date.now()};
  const current=await readSession(origin);
  if(current.viewer!==viewer||current.csrf!==csrf)return {retryAfter:2000};
  const result={handle:name,label:record.label,status:'interrupted',time:Date.now(),connectedVia:record.connectedVia||'',matchedField:locationMatch?.field||(missingMatch?'Account based in':''),matchedRule:locationMatch?.rule||(missingMatch?'No location returned':'')};
- await chrome.storage.local.set({[muteKey]:result,nextRequestAt:Date.now()+30000,lastRequestKind:'core'});
+ await chrome.storage.local.set({[muteKey]:result,nextRequestAt:Date.now()+5000,muteNextRequestAt:Date.now()+30000,lastRequestKind:'core'});
  try{const response=await X_API.mute(origin,record.userId,csrf,name);result.status='muted';result.source=response.source==='legacy'&&previous?'tool':response.source;if(response.source==='legacy'&&previous){result.attribution='inferred-after-attempt';result.time=previous.time||result.time;}result.verification=response.verification||(previous?'existing-state-after-prior-attempt':'existing-state');if(response.source==='legacy'&&previous?.status==='muted'){Object.assign(result,previous,{stateCheckedAt:Date.now()});delete result.error;}}
- catch(error){result.status=error.accountUnavailable?'unavailable':'failed';result.rateLimited=error.rateLimited===true;result.error=error.message;if(error.accountUnavailable)await markAccountUnavailable(record.userId,name,error);if(error.pause)await chrome.storage.local.set({pauseReason:error.message});}
+ catch(error){result.status=error.serverBusy?'server-busy':error.accountUnavailable?'unavailable':'failed';result.rateLimited=error.rateLimited===true;result.error=error.message;if(error.accountUnavailable)await markAccountUnavailable(record.userId,name,error);if(error.pause)await chrome.storage.local.set({pauseReason:error.message});}
  if(result.status==='muted'&&result.source==='tool')result.confirmedAt=Date.now();
  await chrome.storage.local.set({[muteKey]:result});
+ if(result.status==='server-busy')return {paused:'X temporarily over capacity'};
  if(record.status==='rate-limited'||result.rateLimited)return {paused:'X returned HTTP 429'};
  return {cached:true,status:record.status,mute:result.status};
 }
@@ -200,7 +203,7 @@ async function updateReviewBadge(){
   }
  }
  let count=0;
- for(const row of pending.values())if((row.kind==='missing'||!model.resolve(row.label))&&!row.reviewed&&!(row.reviewedCount>0))count++;
+ for(const row of pending.values())if(row.kind!=='missing'&&locationKey(row.label)&&!model.resolve(row.label)&&!row.reviewed&&!(row.reviewedCount>0))count++;
  await chrome.action.setBadgeBackgroundColor({color:'#B65C12'});
  await chrome.action.setBadgeText({text:count?(count>99?'99+':String(count)):''});
  await chrome.action.setTitle({title:count?`xflushx — ${count} location label${count===1?'':'s'} need review`:'xflushx'});
@@ -230,13 +233,19 @@ async function protectUnmute(message){
  }catch(error){await chrome.storage.local.set({[key]:{userId,handle:message.handle||'',status:'failed',error:error.message,time:Date.now()}});throw error;}
 }
 
+async function readAccountEvaluationState(viewer,userId){
+ const defaults={enabled:false,rules:[],locationAliases:{},locationCustom:[],matchConnectedVia:true,missingLocationAction:'allow',muteLocationWarning:false,ruleEvaluationPolicy:null,retryFailedMutesAt:0};
+ for(const prefix of ['pendingAccount','encounter','ruleEvaluation','mute','allow'])defaults[prefix+':'+viewer+':'+userId]=null;
+ for(const prefix of ['accountId','accountAvailability','profileStats'])defaults[prefix+':'+userId]=null;
+ return chrome.storage.local.get(defaults);
+}
 // Persist pending work independently of lookup results and the visible tab.
 async function queuedEncounter(message,origin,fromDrain=false,queueOnly=false){
  const {viewer}=await readSession(origin),{userId,handle}=message;
  if(!/^\d{1,25}$/.test(userId||'')||typeof userId!=='string'||!/^[A-Za-z0-9_]{1,15}$/.test(handle||'')||!viewer)return {skipped:true};
  if(!(await chrome.storage.local.get({enabled:false})).enabled)return {disabled:true};
  const key='pendingAccount:'+viewer+':'+userId;
- const before=await chrome.storage.local.get(null);
+ const before=await readAccountEvaluationState(viewer,userId);
  const existing=before[key];
  // A real page encounter is distinct from a proactively seeded baseline job.
  const seenKey='encounter:'+viewer+':'+userId;
@@ -264,28 +273,34 @@ async function queuedEncounter(message,origin,fromDrain=false,queueOnly=false){
  if(queueOnly)return {queued:true};
  if(!fromDrain){const data=await chrome.storage.local.get(null),first=orderedAccountQueue(data,viewer)[0];if(first&&first[0]!==key)return {queued:true};}
  const result=await processEncounter(message,origin);
- if(!result?.paused&&!result?.retryAfter&&!result?.skipped&&!result?.disabled){const after=await chrome.storage.local.get(null);if(evaluationPolicySignature(after)===policy.signature){await rememberEvaluation(after,viewer,userId,policy,result?.mute||result?.status||'Processed');await chrome.storage.local.remove(key);}}
+ if(!result?.paused&&!result?.retryAfter&&!result?.skipped&&!result?.disabled){const after=await readAccountEvaluationState(viewer,userId);if(evaluationPolicySignature(after)===policy.signature){await rememberEvaluation(after,viewer,userId,policy,result?.mute||result?.status||'Processed');await chrome.storage.local.remove(key);}}
 
  return result;
 }
 async function drainAccountQueue(){
- await recoverRateLimit();const data=await chrome.storage.local.get(null);
+ await recoverRateLimit();
+ const gate=await chrome.storage.local.get({enabled:true,pauseReason:'',nextRequestAt:0,rateLimitUntil:0});if(gate.enabled&&!gate.pauseReason&&Math.max(gate.nextRequestAt,gate.rateLimitUntil)>Date.now())return;
+ const data=await readWorkerQueueState('accounts');
  await settleCachedAccountQueue(data);
  const pending=orderedAccountQueue(data);
  if(!pending.length){await chrome.alarms?.clear('xflushx-account-queue');return;}
  if(!data.enabled||data.pauseReason||data.rateLimitUntil>Date.now()||data.nextRequestAt>Date.now())return;
+ const sessions=new Map();let earliest=Infinity;
  for(const [,job]of pending){
   if(!['https://x.com','https://twitter.com'].includes(job.origin))continue;
-  const session=await readSession(job.origin);if(session.viewer!==job.viewer||!session.csrf)continue;
+  const record=data['accountId:'+job.userId],needsLookup=!record||record.status==='failed'&&job.retryLookupAt>(record.checkedAt||0),deadline=needsLookup?data.locationNextRequestAt||0:data.muteNextRequestAt||0;
+  if(deadline>Date.now()){earliest=Math.min(earliest,deadline);continue;}
+  if(!sessions.has(job.origin))sessions.set(job.origin,await readSession(job.origin));const session=sessions.get(job.origin);if(session.viewer!==job.viewer||!session.csrf)continue;
   await queuedEncounter(job,job.origin,true);return;
  }
+ if(Number.isFinite(earliest))scheduleLocationWake(earliest);
 }
 async function restoreAccountQueue(){
  const data=await chrome.storage.local.get(null);
  await settleCachedAccountQueue(data);
  if(Object.keys(data).some(k=>k.startsWith('pendingAccount:')))await ensureAccountQueueAlarm();
 }
-chrome.alarms?.onAlarm.addListener(alarm=>{if(alarm.name==='xflushx-account-queue')tail=tail.catch(()=>{}).then(runLookupWork).catch(()=>{});});
+chrome.alarms?.onAlarm.addListener(alarm=>{if(alarm.name==='xflushx-account-queue')queueLookupWork();});
 chrome.runtime.onStartup?.addListener(restoreAccountQueue);
 Promise.resolve().then(restoreAccountQueue).catch(()=>{});
 
@@ -311,7 +326,7 @@ async function recheckCachedAccount(message){
  if(userId===viewer)return {protected:true,message:'Your own account is excluded.'};
  if(!['known','missing'].includes(record.status))throw Error('No usable location result. Clear this account’s lookup to retry the location request.');
  LOCATIONS.configure(data);const match=matchRecord(record,data.rules||[],data.matchConnectedVia!==false);
- if(!match&&!(record.status==='missing'&&data.missingLocationAction==='mute'))return {matched:false,message:'No current rule matches; the account stays allowed.'};
+ if(!match&&!(data.muteLocationWarning===true&&record.locationAccurate===false&&['known','missing'].includes(record.status))&&!(record.status==='missing'&&data.missingLocationAction==='mute'))return {matched:false,message:'No current rule matches; the account stays allowed.'};
  await clearAccountUnavailable(userId);
  const key='pendingAccount:'+viewer+':'+userId,previous=data['mute:'+viewer+':'+userId];
  await chrome.storage.local.set({[key]:{...data[key],viewer,userId,handle:record.handle,origin,enqueuedAt:data[key]?.enqueuedAt||Date.now(),queueReason:"manual-recheck",recheckAt:Math.max(Date.now(),(previous?.time||0)+1)}});
@@ -343,10 +358,10 @@ async function refreshAccountFollowers(message){
  if(typeof message.userId!=='string'||!/^\d{1,25}$/.test(message.userId)||typeof message.viewer!=='string'||!/^\d{1,25}$/.test(message.viewer))throw Error('Select a valid account and signed-in X viewer.');
  const session=await historySession();if(session.viewer!==message.viewer)throw Error('Sign in to the selected X account first.');
  await checkRateLimit();const data=await chrome.storage.local.get(null);if(data.pauseReason)throw Error('Requests paused: '+data.pauseReason);
- if(data.nextRequestAt>Date.now())throw Error('Please wait until '+new Date(data.nextRequestAt).toLocaleTimeString()+' before refreshing another account.');
+ if(Math.max(data.nextRequestAt||0,data.followerNextRequestAt||0)>Date.now())throw Error('Please wait until '+new Date(Math.max(data.nextRequestAt||0,data.followerNextRequestAt||0)).toLocaleTimeString()+' before refreshing another account.');
  const handle=data['accountId:'+message.userId]?.handle||message.handle;
  if(typeof handle!=='string'||!/^[A-Za-z0-9_]{1,15}$/.test(handle))throw Error('No current handle is available. Visit this account on X first.');
- const slot=Date.now()+30000;await chrome.storage.local.set({nextRequestAt:slot,followerRequestSlot:slot,lastRequestKind:'follower'});
+ const slot=Date.now()+5000;await chrome.storage.local.set({nextRequestAt:slot,followerNextRequestAt:Date.now()+30000,followerRequestSlot:slot,lastRequestKind:'follower',lastAuxiliaryKind:'follower'});
  const result=await X_API.followerProfile(handle,session.csrf,message.userId);
  await queueFollowerObservations([result],{force:true});const saved=await chrome.storage.local.get('profileStats:'+message.userId);
  await chrome.storage.local.remove(['pendingFollower:'+message.userId,'followerFailure:'+message.userId]);
@@ -354,4 +369,22 @@ async function refreshAccountFollowers(message){
  return {...result,followersObservedAt:saved['profileStats:'+message.userId]?.observedAt};
 }
 
-async function runLookupWork(){await drainBulkRestore();const data=await chrome.storage.local.get(null);if(data.lastRequestKind==='core')await drainReplyDiscovery();if(data.lastRequestKind==='core')await drainFollowerEnrichment();await drainAccountQueue();await enrichOneMute();if(data.lastRequestKind!=='core')await drainFollowerEnrichment();if(data.lastRequestKind!=='core')await drainReplyDiscovery();}
+function queueLookupWork(context={}){
+ if(lookupWorkQueued){if(Number.isFinite(context.expectedAt))queuedLookupContext.expectedAt=Math.min(queuedLookupContext.expectedAt||Infinity,context.expectedAt);return tail;}
+ lookupWorkQueued=true;queuedLookupContext={...context};
+ tail=tail.catch(()=>{}).then(()=>{const next=queuedLookupContext;lookupWorkQueued=false;queuedLookupContext=undefined;return runLookupWork(next);}).catch(()=>{});return tail;
+}
+async function runLookupWork(context={}){
+ const startedAt=Date.now(),phases={},before=await chrome.storage.local.get({locationNextRequestAt:0,nextRequestAt:0,locationPacing:null});
+ const phase=async(name,fn)=>{const at=Date.now();try{return await fn();}finally{phases[name]=Date.now()-at;}};
+ try{await phase('restoration',drainBulkRestore);await phase('accountQueue',drainAccountQueue);const data=await chrome.storage.local.get({lastAuxiliaryKind:''});if(data.lastAuxiliaryKind==='discovery'){await phase('followers',drainFollowerEnrichment);await phase('discovery',drainReplyDiscovery);}else{await phase('discovery',drainReplyDiscovery);await phase('followers',drainFollowerEnrichment);}await phase('muteEnrichment',enrichOneMute);await phase('schedule',scheduleNextLookupWork);}
+ finally{try{const saved=(await chrome.storage.local.get('lookupScheduler'))?.lookupScheduler||{},after=await chrome.storage.local.get({locationPacing:null,nextRequestAt:0,locationNextRequestAt:0});const version=chrome.runtime.getManifest?.().version||null,entry={at:startedAt,elapsedMs:Date.now()-startedAt,phases,wakeLateMs:Number.isFinite(context?.expectedAt)?Math.max(0,startedAt-context.expectedAt):null,locationOverdueMs:before.locationNextRequestAt?Math.max(0,startedAt-Math.max(before.locationNextRequestAt,before.nextRequestAt)):null,locationRequestCompleted:after.locationPacing?.checkedAt!==before.locationPacing?.checkedAt};await chrome.storage.local.set({lookupScheduler:{version,trackingStartedAt:saved.version===version?saved.trackingStartedAt||startedAt:startedAt,updatedAt:Date.now(),recent:[...(saved.version===version?saved.recent||[]:[]),entry].slice(-20)}});}catch{}}
+}
+async function scheduleNextLookupWork(){
+ const data=await readWorkerQueueState('schedule');if(!data.enabled||data.pauseReason)return;
+ const now=Date.now(),shared=Math.max(now,data.nextRequestAt||0,data.rateLimitUntil||0),deadlines=[];
+ for(const [,job]of orderedAccountQueue(data)){const record=data['accountId:'+job.userId],lookup=!record||record.status==='failed'&&job.retryLookupAt>(record.checkedAt||0);deadlines.push(Math.max(shared,lookup?data.locationNextRequestAt||0:data.muteNextRequestAt||0));}
+ if(!data.followerEnrichmentPause)for(const [key,job]of Object.entries(data))if(key.startsWith('pendingFollower:'))deadlines.push(Math.max(shared,data.followerNextRequestAt||0,job.nextAt||0,job.state==='running'?job.leaseUntil||0:0));
+ for(const [key,job]of Object.entries(data))if(key.startsWith('replyDiscovery:')&&job.state==='running')for(const [taskKey,task]of Object.entries(data))if(taskKey.startsWith('replyDiscoveryTask:'+job.viewer+':'+job.token+':')&&task.state==='pending'&&data['replyDiscoveryQuery:'+task.operation]){const pace=data['replyDiscoveryPacing:'+job.viewer+':'+task.operation],quota=data['replyDiscoveryQuota:'+job.viewer+':'+task.operation]||data['replyDiscoveryQuota:'+task.operation];deadlines.push(Math.max(shared,pace?.nextAt||0,quota?.remaining===0?quota.reset||0:0));}
+ if(deadlines.length){const soonest=deadlines.reduce((best,at)=>Math.min(best,at),Infinity);scheduleLocationWake(Math.max(now+(soonest>now?1000:5000),soonest));}
+}

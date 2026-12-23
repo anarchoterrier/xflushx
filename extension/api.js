@@ -6,11 +6,7 @@ globalThis.X_API = (() => {
  async function request(origin,path,csrf,body,options={}){
   await checkRateLimit();
   const response=await fetch(origin+path,{method:body?'POST':'GET',credentials:'include',redirect:'error',signal:AbortSignal.timeout(15000),headers:{authorization:bearer,'x-csrf-token':csrf,'x-twitter-auth-type':'OAuth2Session','x-twitter-active-user':'yes',...(body?{'content-type':'application/x-www-form-urlencoded'}:{})},...(body?{body:body.toString()}:{})});
-  if(!response.ok){if(response.status===429){await scheduleRateLimit(response);const error=Error('X returned HTTP 429');error.pause=true;error.rateLimited=true;throw error;}const route=path.split('?')[0],operation=route.includes('/graphql/')?route.split('/').filter(Boolean).pop():route.replace(/^\/i\/api\/1\.1\//,'');const e=new Error(`X returned HTTP ${response.status} · ${operation}`);e.status=response.status;e.pause=[429,401,403,404].includes(response.status);throw e;}
-  if(options.followerProfile&&response.ok){
-   const remaining=Number(response.headers?.get?.('x-rate-limit-remaining')),limit=Number(response.headers?.get?.('x-rate-limit-limit')),reset=Number(response.headers?.get?.('x-rate-limit-reset'))*1000;
-   if(Number.isFinite(reset)&&reset>Date.now()&&limit>0&&Number.isInteger(remaining)&&remaining>=0&&remaining<=Math.max(2,Math.ceil(limit*.2))){const settings=await chrome.storage.local.get({nextRequestAt:0});await chrome.storage.local.set({nextRequestAt:Math.max(settings.nextRequestAt||0,reset+5000)});}
-  }
+  if(!response.ok){if(response.status===503){await scheduleServerBusy(response);const error=Error('X temporarily over capacity (HTTP 503); automatic retry scheduled.');error.serverBusy=true;throw error;}if(response.status===429){await scheduleRateLimit(response);if(options.locationLookup)await recordLocationRateLimit(response);const error=Error('X returned HTTP 429');error.pause=true;error.rateLimited=true;throw error;}const route=path.split('?')[0],operation=route.includes('/graphql/')?route.split('/').filter(Boolean).pop():route.replace(/^\/i\/api\/1\.1\//,'');const e=new Error(`X returned HTTP ${response.status} · ${operation}`);e.status=response.status;e.pause=[429,401,403,404].includes(response.status);throw e;}
   if(options.followerProfile&&typeof applyFollowerLookupPacing==='function')await applyFollowerLookupPacing(response);
   if(options.locationLookup&&typeof applyLocationLookupPacing==='function')await applyLocationLookupPacing(response);
   const data=await response.json();
@@ -19,7 +15,7 @@ globalThis.X_API = (() => {
    let detail=typeof first.message==='string'?first.message.replace(/[\x00-\x1F\x7F]/g,' ').replace(/\s+/g,' ').trim():'';
    if(csrf?.length>=8)detail=detail.split(csrf).join('[redacted]');
    detail=detail.split(bearer).join('[redacted]').replace(/Bearer\s+[^\s]+/gi,'Bearer [redacted]').slice(0,240);
-   const e=new Error('X returned an API error ('+code+')'+(detail?': '+detail:'.'));e.accountUnavailable=options.replyDiscovery&&['50','63','144','179'].includes(code);e.pause=!e.accountUnavailable;if(options.replyDiscovery&&['88','RateLimitExceeded','RATE_LIMIT_EXCEEDED'].includes(code)){await scheduleRateLimit(response);e.rateLimited=true;}throw e;
+   const e=new Error('X returned an API error ('+code+')'+(detail?': '+detail:'.'));if(/\bOverCapacity\b/i.test(detail)){await scheduleServerBusy(response);e.serverBusy=true;throw e;}e.accountUnavailable=options.replyDiscovery&&['50','63','144','179'].includes(code);e.pause=!e.accountUnavailable;if(options.replyDiscovery&&['88','RateLimitExceeded','RATE_LIMIT_EXCEEDED'].includes(code)){await scheduleRateLimit(response);e.rateLimited=true;}throw e;
   }
   if(options.replyDiscovery){const get=name=>response.headers?.get?.(name),remaining=get('x-rate-limit-remaining'),limit=get('x-rate-limit-limit'),reset=get('x-rate-limit-reset');const quota=[remaining,limit,reset].every(value=>value!==null&&value!==undefined&&/^\d+$/.test(String(value)))&&Number.isSafeInteger(Number(remaining))&&Number(limit)>0&&Number(remaining)<=Number(limit)&&Number.isSafeInteger(Number(reset)*1000)?{remaining:Number(remaining),limit:Number(limit),reset:Number(reset)*1000}:null;return {data,quota};}
   return data;
@@ -51,7 +47,8 @@ globalThis.X_API = (() => {
   if(label!=null&&typeof label!=='string')throw Error('Unexpected location value; lookup rejected.');
   const source=user.about_profile?.source;
   if(source!=null&&typeof source!=='string')throw Error('Unexpected Connected via value; lookup rejected.');
-  return {status:typeof label==='string'&&label.trim()?'known':'missing',label:typeof label==='string'?label.trim():'',connectedVia:typeof source==='string'?source.trim():'',locationDataVersion:2,userId:/^\d+$/.test(user.rest_id||'')?user.rest_id:null};
+  const accuracy=user.about_profile?.location_accurate;
+  return {...(typeof accuracy==='boolean'?{locationAccurate:accuracy}:{}),status:typeof label==='string'&&label.trim()?'known':'missing',label:typeof label==='string'?label.trim():'',connectedVia:typeof source==='string'?source.trim():'',locationDataVersion:2,userId:/^\d+$/.test(user.rest_id||'')?user.rest_id:null};
  }
  async function mute(origin,userId,csrf,handle){
   const already=await muteState(origin,userId,csrf,handle);

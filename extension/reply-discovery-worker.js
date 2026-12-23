@@ -6,10 +6,9 @@ async function discoveryTask(job,updates,task){const hash=await discoveryHash(JS
 async function replyDiscoveryCommand(message){
  const session=await historySession(),{viewer}=session;if(message.viewer&&message.viewer!==viewer)throw Error('Sign in to the selected X account first.');
  const key='replyDiscovery:'+viewer,data=await chrome.storage.local.get(null);let job=data[key];
- if(['start-reply-discovery','resume-reply-discovery'].includes(message.type)&&data['replyDiscoveryTest:'+viewer]?.state==='running')throw Error('Stop the read-only thread test before resuming background discovery.');
  if(['start-discovery-speed-trial','stop-discovery-speed-trial'].includes(message.type)){if(!job)throw Error('Start a discovery job first.');const start=message.type==='start-discovery-speed-trial',updates={[key]:{...job,speedTrialUntil:start?Date.now()+2*60*60*1000:0}};if(start)for(const operation of ['UserTweets','TweetDetail']){const paceKey='replyDiscoveryPacing:'+viewer+':'+operation;updates[paceKey]={...data[paceKey],delayMs:Math.max(10000,data[paceKey]?.delayMs||10000),successes:0};}await chrome.storage.local.set(updates);return {viewer};}
- if(message.type==='pause-reply-discovery'){if(job)await chrome.storage.local.set({[key]:{...job,state:'paused'}});return {viewer};}
- if(message.type==='resume-reply-discovery'){if(!job)throw Error('No scan to resume.');await chrome.storage.local.set({[key]:{...job,state:'running',error:''}});await chrome.alarms?.create('xflushx-reply-discovery',{periodInMinutes:0.5});return {viewer};}
+ if(message.type==='pause-reply-discovery'){if(job)await chrome.storage.local.set({[key]:replyDiscoveryPause(job,'user-command','Paused from discovery controls.')});return {viewer};}
+ if(message.type==='resume-reply-discovery'){if(!job)throw Error('No scan to resume.');await chrome.storage.local.set({[key]:{...job,state:'running',error:'',pause:null,resumedAt:Date.now()}});await chrome.alarms?.create('xflushx-reply-discovery',{periodInMinutes:0.5});return {viewer};}
  if(!data.enabled)throw Error('Enable Automatic muting before starting reply discovery.');
  if(job?.state==='running'&&!message.postId)throw Error('A discovery job is already running. Pause it before starting another.');
  const append=message.postId&&job&&job.state!=='complete';
@@ -20,14 +19,16 @@ async function replyDiscoveryCommand(message){
 }
 async function observeDiscoveryRecipe(input){const recipe=replyDiscoveryRecipe(input);if(!recipe)return {ignored:true};const key='replyDiscoveryQuery:'+recipe.operation;const old=(await chrome.storage.local.get(key))[key];const invalid=(await chrome.storage.local.get('replyDiscoveryInvalid:'+recipe.operation))['replyDiscoveryInvalid:'+recipe.operation];if(invalid===recipe.queryId)return {ignored:true};if(JSON.stringify(old)!==JSON.stringify(recipe))await chrome.storage.local.set({[key]:recipe});return {ok:true};}
 async function drainReplyDiscovery(){
- if(typeof drainReplyDiscoveryTest==='function'&&await drainReplyDiscoveryTest())return;
- await recoverRateLimit();const data=await chrome.storage.local.get(null),jobs=Object.entries(data).filter(([k,j])=>k.startsWith('replyDiscovery:')&&j.state==='running');
+ await recoverRateLimit();
+ const gate=await chrome.storage.local.get({enabled:true,pauseReason:'',nextRequestAt:0,rateLimitUntil:0});if(!gate.enabled||gate.pauseReason||Math.max(gate.nextRequestAt,gate.rateLimitUntil)>Date.now())return;
+ await importReplyDiscoveryTests();
+ await recoverRateLimit();const data=await chrome.storage.local.get(null);await recoverDiscoveryStoragePause(data);const jobs=Object.entries(data).filter(([k,j])=>k.startsWith('replyDiscovery:')&&j.state==='running');
  if(!jobs.length||!data.enabled||data.pauseReason||data.rateLimitUntil>Date.now()||data.nextRequestAt>Date.now())return;
  for(const [jobKey,job]of jobs){
   let session;try{session=await historySession();}catch{return;}if(session.viewer!==job.viewer)return;
   const prefix='replyDiscoveryTask:'+job.viewer+':'+job.token+':',pending=Object.entries(data).filter(([k,t])=>k.startsWith(prefix)&&t.state==='pending').sort(([,a],[,b])=>Number(b.operation==='TweetDetail')-Number(a.operation==='TweetDetail')||a.createdAt-b.createdAt);
   if(!pending.length){await chrome.storage.local.set({[jobKey]:{...job,state:'complete',finishedAt:Date.now(),error:''}});continue;}
-  if(chrome.storage.local.getBytesInUse){const bytes=await chrome.storage.local.getBytesInUse(null),limit=chrome.storage.local.QUOTA_BYTES||10485760;if(bytes>limit*.9){await chrome.storage.local.set({[jobKey]:{...job,state:'paused',error:'Discovery paused: local storage is nearly full. Existing lookup and discovery queues are preserved.'}});return;}}
+  const storage=await replyDiscoveryStorageStatus();if(storage.nearLimit){await chrome.storage.local.set({[jobKey]:{...replyDiscoveryPause(job,'storage-limit','Discovery paused: local storage is nearly full. Existing lookup and discovery queues are preserved.'),storage}});return;}
   const now=Date.now(),operationReady=task=>{const state=data['replyDiscoveryPacing:'+job.viewer+':'+task.operation],quota=data['replyDiscoveryQuota:'+job.viewer+':'+task.operation]||data['replyDiscoveryQuota:'+task.operation];return !(state?.nextAt>now)&&!(quota?.remaining===0&&quota.reset>now);};
   const selected=pending.find(([,task])=>operationReady(task));if(!selected){const next=Math.min(...pending.map(([,task])=>{const state=data['replyDiscoveryPacing:'+job.viewer+':'+task.operation],quota=data['replyDiscoveryQuota:'+job.viewer+':'+task.operation]||data['replyDiscoveryQuota:'+task.operation];return Math.max(state?.nextAt||0,quota?.remaining===0?quota.reset||0:0);}));await chrome.storage.local.set({[jobKey]:{...job,error:'Discovery pacing / quota wait until '+new Date(next).toLocaleTimeString()}});if(typeof scheduleLocationWake==='function')scheduleLocationWake(Math.max(next,data.nextRequestAt||0,data.rateLimitUntil||0));return;}
   const [taskKey,task]=selected;if((task.sourceId||task.operation==='UserTweets')&&!replyDiscoveryMuted(data,job.viewer,task.sourceId||task.id)){await chrome.storage.local.set({[taskKey]:{state:'done',skipped:true},[jobKey]:{...job,skipped:job.skipped+1}});return;}
@@ -35,7 +36,7 @@ async function drainReplyDiscovery(){
   if(!recipe){await chrome.storage.local.set({[jobKey]:{...job,error:'Waiting for X request setup: '+task.operation+'. See the discovery setup instructions.'}});return;}
   if(recipe.queryName==='UserOriginalsTimeline'){const handle=data['accountId:'+task.id]?.handle||data['mute:'+job.viewer+':'+task.id]?.handle||data['muteSnapshot:'+job.viewer]?.users?.find(user=>user.userId===task.id)?.handle||task.handle;if(!/^[A-Za-z0-9_]{1,15}$/.test(handle||'')){await chrome.storage.local.set({[taskKey]:{state:'done',skipped:true},[jobKey]:{...job,skipped:job.skipped+1,error:'',issues:[...(job.issues||[]),{operation:task.operation,id:task.id,error:'No cached handle is available for this account timeline.',time:Date.now()}].slice(-100)}});return;}}
   const quota=data['replyDiscoveryQuota:'+job.viewer+':'+task.operation]||data['replyDiscoveryQuota:'+task.operation];if(quota?.reset>Date.now()&&quota.remaining===0){await chrome.storage.local.set({[jobKey]:{...job,error:task.operation+' quota cooldown until '+new Date(quota.reset).toLocaleString()}});return;}
-  const paceKey='replyDiscoveryPacing:'+job.viewer+':'+task.operation,state=data[paceKey]||{},pacing=replyDiscoveryPace(job,state,quota),slot=Date.now()+pacing.targetMs;await chrome.storage.local.set({nextRequestAt:slot,lastRequestKind:'discovery',[paceKey]:{...state,delayMs:pacing.targetMs,nextAt:Date.now()+pacing.delayMs,lastSource:pacing.source},[jobKey]:{...job,error:'',requests:job.requests+1,lastRequestAt:Date.now()}});if(typeof scheduleLocationWake==='function')scheduleLocationWake(slot);
+  const paceKey='replyDiscoveryPacing:'+job.viewer+':'+task.operation,state=data[paceKey]||{},pacing=replyDiscoveryPace(job,state,quota),slot=Date.now()+5000;await chrome.storage.local.set({nextRequestAt:slot,lastRequestKind:'discovery',lastAuxiliaryKind:'discovery',[paceKey]:{...state,delayMs:pacing.targetMs,nextAt:Date.now()+pacing.delayMs,lastSource:pacing.source},[jobKey]:{...job,error:'',requests:job.requests+1,lastRequestAt:Date.now()}});if(typeof scheduleLocationWake==='function')scheduleLocationWake(slot);
   try{
    const handle=data['accountId:'+task.id]?.handle||data['mute:'+job.viewer+':'+task.id]?.handle||data['muteSnapshot:'+job.viewer]?.users?.find(user=>user.userId===task.id)?.handle||task.handle;
    const variables=replyDiscoveryVariables(recipe,task,handle);
@@ -46,7 +47,7 @@ async function drainReplyDiscovery(){
    const saved=(await chrome.storage.local.get(jobKey))[jobKey]||job;await chrome.storage.local.set({[jobKey]:{...saved,lastResponseAudit:job.lastResponseAudit,...(job.lastReplyResponseAudit?{lastReplyResponseAudit:job.lastReplyResponseAudit}:{})},...(response.quota?{['replyDiscoveryQuota:'+job.viewer+':'+task.operation]:response.quota}:{})});
    const page=replyDiscoveryPage(response.data,task.operation,task.id);if(task.operation==='TweetDetail'&&!task.cursor&&!page.posts.some(post=>post.postId===task.id&&!post.conflicted)){throw Error('Reply response did not verify the selected post. Copy the latest response diagnostic; no reply authors were guessed.');}
    const updates={},latest=await chrome.storage.local.get(null);let queued=0,reused=0,discovered=0,skipped=0;
-   if(response.quota)updates['replyDiscoveryQuota:'+job.viewer+':'+task.operation]=response.quota;const learned=replyDiscoveryPacingResult(job,state),after=replyDiscoveryPace(job,learned,response.quota||quota);updates[paceKey]={...learned,nextAt:Math.max(slot,slot-pacing.targetMs+after.targetMs,after.delayMs>after.targetMs?Date.now()+after.delayMs:0),lastSource:after.source};
+   if(response.quota)updates['replyDiscoveryQuota:'+job.viewer+':'+task.operation]=response.quota;const learned=replyDiscoveryPacingResult(job,state),after=replyDiscoveryPace(job,learned,response.quota||quota);updates[paceKey]={...learned,nextAt:Math.max(slot,Date.now()+after.delayMs),lastSource:after.source};
    if(task.operation==='UserTweets'){for(const post of page.posts)if(post.userId===task.id)await discoveryTask(job,updates,{operation:'TweetDetail',id:post.postId,handle:post.handle,sourceId:task.id});}
    else {
     // Prove ancestry from persisted parent relationships across reply pages.
@@ -71,14 +72,15 @@ async function drainReplyDiscovery(){
    const fresh=(await chrome.storage.local.get(jobKey))[jobKey]||job;
    if(error.status===404){await chrome.storage.local.set({['replyDiscoveryInvalid:'+task.operation]:recipe.queryId});const currentRecipe=(await chrome.storage.local.get('replyDiscoveryQuery:'+task.operation))['replyDiscoveryQuery:'+task.operation];if(currentRecipe?.queryId===recipe.queryId)await chrome.storage.local.remove('replyDiscoveryQuery:'+task.operation);await chrome.storage.local.set({[jobKey]:{...fresh,error:'X returned 404 for '+task.operation+'. Waiting to learn a current request; core lookups can continue.'}});}
    else if(error.accountUnavailable||error.discoveryIdentityMismatch){await chrome.storage.local.set({[taskKey]:{state:'done',skipped:true},[jobKey]:{...fresh,error:'',skipped:fresh.skipped+1,issues:[...(fresh.issues||[]),{operation:task.operation,id:task.id,error:error.message,time:Date.now()}].slice(-100)}});}
+   else if(error.serverBusy)await chrome.storage.local.set({[jobKey]:{...fresh,error:'X temporarily over capacity; discovery will retry automatically.'}});
    else if(error.rateLimited)await chrome.storage.local.set({[paceKey]:{...replyDiscoveryPacingResult(job,state,true),nextAt:Math.max(Date.now()+20000,(await chrome.storage.local.get('rateLimitUntil')).rateLimitUntil||0)},[jobKey]:{...fresh,error:'X cooldown; discovery will resume automatically.'}});
-   else await chrome.storage.local.set({[jobKey]:{...fresh,state:'paused',error:error.message,issues:[...(fresh.issues||[]),{operation:task.operation,id:task.id,error:error.message,time:Date.now()}].slice(-100)}});
+   else await chrome.storage.local.set({[jobKey]:{...replyDiscoveryPause(fresh,'request-error',error.message||'Discovery request failed without an error message.',{operation:task.operation,id:task.id}),issues:[...(fresh.issues||[]),{operation:task.operation,id:task.id,error:error.message,time:Date.now()}].slice(-100)}});
   }
   const shared=await chrome.storage.local.get({nextRequestAt:0,rateLimitUntil:0});if(typeof scheduleLocationWake==='function')scheduleLocationWake(Math.max(Date.now()+1000,shared.nextRequestAt,shared.rateLimitUntil));
   return;
  }
 }
-chrome.alarms?.onAlarm.addListener(alarm=>{if(alarm.name==='xflushx-reply-discovery')tail=tail.catch(()=>{}).then(runLookupWork).catch(()=>{});});
+chrome.alarms?.onAlarm.addListener(alarm=>{if(alarm.name==='xflushx-reply-discovery')queueLookupWork();});
 chrome.runtime.onStartup?.addListener(()=>chrome.alarms?.create('xflushx-reply-discovery',{periodInMinutes:0.5}));
 chrome.runtime.onInstalled?.addListener(()=>chrome.alarms?.create('xflushx-reply-discovery',{periodInMinutes:0.5}));
 
@@ -97,9 +99,15 @@ async function recoverReplyParserCheckpoints(){
   const lastPost=job.lastReplyResponseAudit?.postId||job.lastReplyPage?.postId;if(/^\d{1,25}$/.test(lastPost||''))add({operation:'TweetDetail',id:lastPost});
   const remove=Object.keys(data).filter(key=>key.startsWith(prefix)||key.startsWith('replyDiscoveryRelation:'+job.viewer+':'+job.token+':'));
   const updates={};for(const task of roots.values()){const key=prefix+await discoveryHash(JSON.stringify([task.operation,task.id,'']));updates[key]={...task,state:'pending',createdAt:job.startedAt||Date.now(),parserVersion:2};}
-  updates[jobKey]={...job,replyParserVersion:2,profiles:0,posts:0,lastReplyPage:null,state:'paused',error:'Parser updated. Run a read-only thread test before resuming discovery.',parserRecovery:{at:Date.now(),previous:{profiles:job.profiles||0,posts:job.posts||0,requests:job.requests||0},sourceTimelinesRecovered:recoveredTimelines,requeuedRoots:roots.size}};
+  updates[jobKey]={...replyDiscoveryPause(job,'parser-upgrade','Parser updated. Previous discovery checkpoints reset; resume discovery to reanalyze.'),replyParserVersion:2,profiles:0,posts:0,lastReplyPage:null,parserRecovery:{at:Date.now(),previous:{profiles:job.profiles||0,posts:job.posts||0,requests:job.requests||0},sourceTimelinesRecovered:recoveredTimelines,requeuedRoots:roots.size}};
   await chrome.storage.local.set(updates);
   const stale=remove.filter(key=>!Object.hasOwn(updates,key));for(let i=0;i<stale.length;i+=200)await chrome.storage.local.remove(stale.slice(i,i+200));
  }
 }
-Promise.resolve().then(()=>{tail=tail.catch(()=>{}).then(async()=>{await initializeDiscoveryTimelineTemplate();await recoverReplyConflictPause();await recoverReplyParserCheckpoints();const data=await chrome.storage.local.get(null);if(Object.entries(data).some(([key,job])=>key.startsWith('replyDiscovery:')&&job.state==='running'))await chrome.alarms?.create('xflushx-reply-discovery',{periodInMinutes:0.5});}).catch(()=>{});}).catch(()=>{});
+async function recoverDiscoveryStoragePause(existing){
+ const data=existing||await chrome.storage.local.get(null),jobs=Object.entries(data).filter(([key,job])=>key.startsWith('replyDiscovery:')&&job.state==='paused'&&(job.pause?.source==='storage-limit'||!job.pause&&job.error==='Discovery paused: local storage is nearly full. Existing lookup and discovery queues are preserved.'));
+ if(!jobs.length)return;const storage=await replyDiscoveryStorageStatus();if(!storage.unlimited)return;
+ const updates={};for(const [key,job]of jobs)updates[key]={...job,state:'running',error:'',pause:null,storage,resumedAt:Date.now(),resumeSource:'storage-capacity-restored'};
+ await chrome.storage.local.set(updates);Object.assign(data,updates);await chrome.alarms?.create('xflushx-reply-discovery',{periodInMinutes:0.5});if(typeof scheduleLocationWake==='function')scheduleLocationWake(Date.now()+1000);
+}
+Promise.resolve().then(()=>{tail=tail.catch(()=>{}).then(async()=>{await initializeDiscoveryTimelineTemplate();await recoverReplyConflictPause();await recoverReplyParserCheckpoints();await importReplyDiscoveryTests();await recoverDiscoveryStoragePause();const data=await chrome.storage.local.get(null);if(Object.entries(data).some(([key,job])=>key.startsWith('replyDiscovery:')&&job.state==='running'))await chrome.alarms?.create('xflushx-reply-discovery',{periodInMinutes:0.5});}).catch(()=>{});}).catch(()=>{});

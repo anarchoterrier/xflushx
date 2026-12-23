@@ -17,6 +17,7 @@
   const attentionResults=new Map();
   function computeAttentionRule(r){
    if(data['accountAvailability:'+r.userId]||!viewer||r.userId===viewer||isMuted(r)||data['allow:'+viewer+':'+r.userId])return null;
+   if(data.muteLocationWarning===true&&r.locationAccurate===false&&['known','missing'].includes(r.status))return 'Location accuracy warning';
    if(r.status==='missing'&&data.missingLocationAction==='mute')return 'No location returned';
    for(const field of recordLocations(r)){
     if(field.field==='Connected via'&&data.matchConnectedVia===false)continue;
@@ -72,6 +73,6 @@
   }
   if(!groups.size)container.append(make('p',query?'No cached accounts match this search.':'No accounts cached yet.'));
  };
- chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local'&&Object.keys(changes).some(k=>k.startsWith('accountType:')||k.startsWith('accountAvailability:')||k.startsWith('pendingAccount:')||k.startsWith('allow:')||k.startsWith('mute:')||k.startsWith('muteSnapshot:')||['lastMuteViewer','rules','enabled','locationAliases','locationCustom','missingLocationAction','matchConnectedVia'].includes(k)))globalThis.scheduleCacheRefresh?.();});
+ chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local'&&Object.keys(changes).some(k=>k.startsWith('accountType:')||k.startsWith('accountAvailability:')||k.startsWith('pendingAccount:')||k.startsWith('allow:')||k.startsWith('mute:')||k.startsWith('muteSnapshot:')||['lastMuteViewer','rules','enabled','locationAliases','locationCustom','missingLocationAction','muteLocationWarning','matchConnectedVia'].includes(k)))globalThis.scheduleCacheRefresh?.();});
  document.getElementById('muteViewer')?.addEventListener('change',()=>globalThis.scheduleCacheRefresh?.());
 })();

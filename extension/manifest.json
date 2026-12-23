@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "xflushx",
-  "version": "1.39.6",
+  "version": "1.40.7",
   "description": "Customize your X feed with location mute rules, account insights, ad and autoplay controls, clean links, and media tools.",
   "background": {
     "service_worker": "background.js"
@@ -88,7 +88,8 @@
     "cookies",
     "downloads",
     "clipboardWrite",
-    "alarms"
+    "alarms",
+    "unlimitedStorage"
   ],
   "options_page": "options.html",
   "action": {

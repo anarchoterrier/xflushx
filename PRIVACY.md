@@ -22,7 +22,7 @@ The shared web-client application token in extension/api.js is application confi
 
 To identify rendered accounts and display country badges, xflushx inspects user objects attached to X components and user data in responses already loaded by X. The identity/metrics bridge forwards numeric IDs, handles and validated follower counts to the extension, not full responses, private messages or authorization headers. Optional discovery also processes account cards on search and list pages you browse; it does not launch searches autonomously.
 
-Automatic muting is off by default. When enabled, it uses your selected rules and the signed-in X session to perform location checks and mute matching accounts, including matching accounts from the bundled directory. Missing-location muting is a separate preference. Always allowed exceptions protect accounts from automatic muting; unmute is an explicit action. Changing rules or clearing local records does not undo existing X mutes.
+Automatic muting is off by default. When enabled, it uses your selected rules and the signed-in X session to perform location checks and mute matching accounts, including matching accounts from the bundled directory. Missing-location muting is a separate preference. A separate, off-by-default location accuracy warning rule can mute successful lookups where X explicitly reports that the location may be inaccurate. That boolean is retained locally when supplied; it is not proof of VPN use. Older cached accounts are not automatically re-scanned for it. Always allowed exceptions protect accounts from automatic muting; unmute is an explicit action. Changing rules or clearing local records does not undo existing X mutes.
 
 Follower counts are retained when present in account data X already loads or in normal location, mute-list, mute/unmute or mute-state responses. Numeric account IDs bind counts to the intended accounts. Passive collection does not make additional follower-profile requests. Separately, when an account processed by the location/rule or mute-location pipeline has no cached count, a persistent local queue makes an authenticated profile request. It stores pending IDs/handles, attempt/lease/retry state and failure messages locally; known counts are skipped, repeated requests are deduplicated and request spacing/quota cooldowns apply. It does not sweep every cached account on installation. The explicit Refresh count button makes a single authenticated profile request for the selected account. It uses a cached/displayed handle, verifies the returned numeric ID, and stores the count and observation date locally. It does not start a bulk queue or change mute rules. Requests obey shared pacing/cooldowns; failure preserves the previous count. Counts support local sorting and review; no automatic exemption is based on popularity.
 
@@ -55,6 +55,7 @@ Source releases also contain executable code, geographic data, documentation and
 | Permission / access | Current use |
 | --- | --- |
 | storage | Save preferences, local account facts, viewer-scoped actions/exceptions and persistent queues |
+| unlimitedStorage | Allow the local account cache and discovery backlog to grow beyond Chrome’s default 10 MB extension-storage quota |
 | cookies | Read ct0 and twid on permitted X/Twitter hosts for the existing signed-in session |
 | downloads | Save requested images, videos, converted animations and post PNGs |
 | clipboardWrite | Write requested images and links to the clipboard |
@@ -89,3 +90,7 @@ The optional activity-sharing card is generated locally from recorded mute times
 Encounter records include local first-seen and last-seen dates for unique-account activity summaries. Repeat visits update last-seen at most once per minute; these dates are not sent to any service.
 
 Share to X sends the visible edited caption to X in a compose URL only after a click and successful image copy. The image stays on the clipboard until the user pastes it. Nothing is posted automatically.
+
+Local lookup-throughput statistics store minute-level aggregate success, failure and rate-limit counts for up to two hours, plus tracking and latest-completion dates. They do not contain account handles or target IDs and are not exported with the shared baseline.
+
+Lookup diagnostics can include the most recent 20 scheduler-cycle timings, request duration and aggregate queue/throughput measurements. These remain local until explicitly copied; they do not contain account names, target IDs, cookies or authorization headers.

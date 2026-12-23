@@ -64,7 +64,7 @@ globalThis.replyDiscoveryAssessment=function(data,viewer,id,configuredModel){
   else if(record?.status==='interrupted'&&data['pendingAccount:'+viewer+':'+id]||record?.status==='failed'&&data['pendingAccount:'+viewer+':'+id]?.retryLookupAt>(record.checkedAt||0))bucket='waiting';
   else if(['failed','interrupted'].includes(record?.status))bucket='failed';
   else if(!record||!['known','missing'].includes(record.status))bucket='waiting';
-  else if(matches(record))bucket='matchesMuteRule';
+  else if(data.muteLocationWarning===true&&record.locationAccurate===false||matches(record))bucket='matchesMuteRule';
   else if(record.status==='missing'||!String(record.label||'').trim())bucket=data.missingLocationAction==='mute'?'noLocationMute':'noLocationAllow';
   else if(!model.resolve(record.label))bucket='unmapped';
   else bucket='noRuleMatch';
@@ -153,10 +153,25 @@ globalThis.replyDiscoveryPacingResult=function(job,state={},rateLimited=false,no
  return {...state,delayMs,successes};
 };
 
-globalThis.replyDiscoveryTestRows=function(data,test){
+globalThis.replyDiscoverySavedTestAuthors=function(data,test){
  if(!test)return [];const model=createLocationModel();model.configure(data);const rows=new Map(),relations=test.relations||{};
  for(const post of Object.values(relations))if(!post.conflicted&&post.postId!==test.postId&&replyDiscoveryBelongs(relations,post,test.postId)){
   const existing=rows.get(post.userId);if(existing){existing.replyCount++;continue;}
   const record=data['accountId:'+post.userId];rows.set(post.userId,{userId:post.userId,handle:post.handle,postId:post.postId,parentId:post.parent||null,conversationId:post.conversationId||null,proof:post.conversationId===test.postId?'Root conversation ID':'Verified parent chain',replyCount:1,cached:!!record,label:record?.label||null,connectedVia:record?.connectedVia||null,assessment:replyDiscoveryAssessment(data,test.viewer,post.userId,model),currentlyMuted:!!replyDiscoveryCurrentMute(data,test.viewer,post.userId)});
  }return [...rows.values()].sort((a,b)=>a.handle.localeCompare(b.handle));
+};
+
+// Pause provenance is explicit; never infer a past cause from an empty error.
+globalThis.replyDiscoveryPause=function(job,source,message,details={}){
+ const pause={at:Date.now(),source,message,...(details.operation?{operation:details.operation}:{}),...(details.id?{id:details.id}:{})};
+ return {...job,state:'paused',error:message,pause,pauseHistory:[...(job.pauseHistory||[]),pause].slice(-20)};
+};
+
+// QUOTA_BYTES remains a constant even when unlimitedStorage removes that cap.
+globalThis.replyDiscoveryStorageStatus=async function(){
+ let unlimited=false;
+ if(chrome.permissions?.contains){try{unlimited=await chrome.permissions.contains({permissions:['unlimitedStorage']});}catch{}}
+ else unlimited=chrome.runtime?.getManifest?.().permissions?.includes('unlimitedStorage')===true;
+ const bytes=chrome.storage.local.getBytesInUse?await chrome.storage.local.getBytesInUse(null):null,quota=chrome.storage.local.QUOTA_BYTES||10485760;
+ return {bytes,unlimited,limitBytes:unlimited?null:quota,nearLimit:!unlimited&&bytes!==null&&bytes>quota*.9};
 };

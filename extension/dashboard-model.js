@@ -13,10 +13,11 @@ globalThis.muteDateActivity=function(data,viewer,period='14days',scope='verified
  const monthly=period==='year',length=monthly?12:period==='month'?30:period==='week'?7:14,buckets=[];
  const today=new Date(now);today.setHours(0,0,0,0);
  for(let offset=length-1;offset>=0;offset--){const start=new Date(today);if(monthly){start.setDate(1);start.setMonth(start.getMonth()-offset);}else start.setDate(start.getDate()-offset);const end=new Date(start);if(monthly)end.setMonth(end.getMonth()+1);else end.setDate(end.getDate()+1);
-  buckets.push({start:start.getTime(),end:Math.min(end.getTime(),now+1),count:0,label:start.toLocaleDateString('en-US',monthly?{month:'short',year:'numeric'}:{month:'short',day:'numeric'}),heading:start.toLocaleDateString('en-US',monthly?{month:'long',year:'numeric'}:{month:'short',day:'numeric',year:'numeric'})});
+  buckets.push({start:start.getTime(),end:Math.min(end.getTime(),now+1),count:0,locations:[],label:start.toLocaleDateString('en-US',monthly?{month:'short',year:'numeric'}:{month:'short',day:'numeric'}),heading:start.toLocaleDateString('en-US',monthly?{month:'long',year:'numeric'}:{month:'short',day:'numeric',year:'numeric'})});
  }
- const {users,logs}=dashboardMuteState(data,viewer);let undated=0,total=0;
- for(const [id]of users){const log=logs.get(id);if(scope==='verified'&&!(log?.status==='muted'&&log.source==='tool'&&!(log.lastSeenUnmutedAt>log.time)))continue;total++;const time=recordedMuteDate(log);if(time===null){undated++;continue;}if(time>now)continue;const bucket=buckets.find(b=>time>=b.start&&time<b.end);if(bucket)bucket.count++;}
+ const {users,logs}=dashboardMuteState(data,viewer),model=createLocationModel();model.configure(data);let undated=0,total=0;
+ for(const [id]of users){const log=logs.get(id);if(scope==='verified'&&!(log?.status==='muted'&&log.source==='tool'&&!(log.lastSeenUnmutedAt>log.time)))continue;total++;const time=recordedMuteDate(log);if(time===null){undated++;continue;}if(time>now)continue;const bucket=buckets.find(b=>time>=b.start&&time<b.end);if(bucket){bucket.count++;const cache=data['accountId:'+id],raw=cache?.status==='known'?cache.label:log?.label||'',node=model.resolve(raw),label=node?.type==='region'?'Region: '+node.label:node?.label||raw||'Location unavailable';const row=bucket.locations.find(r=>r.label===label);if(row)row.count++;else bucket.locations.push({label,count:1});}}
+ for(const bucket of buckets)bucket.locations.sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label));
  return {buckets,undated,total,shown:buckets.reduce((n,b)=>n+b.count,0),verifiedOnly:scope==='verified'};
 };
 // Read-only metrics from local records; no analytics or extra X requests.

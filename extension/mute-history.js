@@ -50,10 +50,11 @@ async function startMuteLocations(message){
  await enrichOneMute();return {started:true};
 }
 async function enrichOneMute(){
+ const gate=await chrome.storage.local.get({pauseReason:'',nextRequestAt:0,rateLimitUntil:0});if(gate.pauseReason||Math.max(gate.nextRequestAt,gate.rateLimitUntil)>Date.now())return;
  const data=await chrome.storage.local.get(null);
  const jobs=Object.entries(data).filter(([k,j])=>k.startsWith('muteEnrichment:')&&j.pending?.length);
  if(!jobs.length){await chrome.alarms.clear('mute-location-enrichment');return;}
- if(data.pauseReason||Date.now()<(data.nextRequestAt||0))return;
+ if(data.pauseReason||Date.now()<Math.max(data.nextRequestAt||0,data.locationNextRequestAt||0))return;
  for(const [jobKey,job]of jobs){
   const session=await readSession(job.origin);if(session.viewer!==job.viewer||!session.csrf)continue;
   const item=job.pending[0],key='accountId:'+item.userId;
@@ -61,12 +62,12 @@ async function enrichOneMute(){
    let record={...item,status:'interrupted',label:'',checkedAt:Date.now(),error:'Location import interrupted; clear lookup to retry.'};
    await reserveLocationRequest({[key]:record});
    try{Object.assign(record,await X_API.lookup(job.origin,item.handle,session.csrf,data.queryId||X_API.defaultQuery,item.userId),{error:''});}
-   catch(e){record.status=e.rateLimited?'rate-limited':'failed';record.error=e.message;if(e.pause)await chrome.storage.local.set({pauseReason:e.message});}
+   catch(e){record.status=e.serverBusy?'server-busy':e.rateLimited?'rate-limited':'failed';record.error=e.message;if(e.pause)await chrome.storage.local.set({pauseReason:e.message});}
    await chrome.storage.local.set({[key]:record});
    const modelSettings=await chrome.storage.local.get({locationAliases:{},locationCustom:[]});LOCATIONS.configure(modelSettings);await catchLocation(record);
   }
   const record=(await chrome.storage.local.get(key))[key];if(['known','missing'].includes(record?.status))await queueMissingFollower({viewer:job.viewer,origin:job.origin,userId:item.userId,handle:item.handle});
-  if(record?.status==='rate-limited')return;
+  if(record?.status==='server-busy'||record?.status==='rate-limited')return;
   job.pending.shift();job.lastAttemptAt=Date.now();job.lastError=(await chrome.storage.local.get(key))[key]?.error||'';await chrome.storage.local.set({[jobKey]:job});return;
  }
 }

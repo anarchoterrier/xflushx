@@ -4,7 +4,7 @@ function bulkRestoreCandidates(data,viewer){
  for(const [key,log]of Object.entries(data)){const m=key.match(/^mute:(\d+):(\d+)$/);if(!m||m[1]!==viewer||log.status!=='muted'||log.source!=='tool'||log.lastSeenUnmutedAt>log.time)continue;const id=m[2],r=data['accountId:'+id];if(snapshot&&snapshot.completedAt>=log.time&&!listed.has(id)||data['accountAvailability:'+id]||data['allow:'+viewer+':'+id]||!r||r.userId!==id||!['known','missing'].includes(r.status))continue;
   if(data.matchConnectedVia!==false&&r.locationDataVersion!==2)continue;
   const fields=recordLocations(r).filter(f=>f.field!=='Connected via'||data.matchConnectedVia!==false);if(fields.some(f=>!model.resolve(f.label)))continue;
-  const matches=fields.some(f=>(data.rules||[]).some(rule=>{const target=model.resolve(rule.label),actual=model.resolve(f.label);return target&&(target.id===actual.id||rule.includeCountries&&model.descendants(target.id).some(c=>c.id===actual.id));}));if(matches||r.status==='missing'&&data.missingLocationAction==='mute')continue;
+  const matches=fields.some(f=>(data.rules||[]).some(rule=>{const target=model.resolve(rule.label),actual=model.resolve(f.label);return target&&(target.id===actual.id||rule.includeCountries&&model.descendants(target.id).some(c=>c.id===actual.id));}));if(matches||data.muteLocationWarning===true&&r.locationAccurate===false||log.matchedRule==='Location accuracy warning'&&data.muteLocationWarning===true&&typeof r.locationAccurate!=='boolean'||r.status==='missing'&&data.missingLocationAction==='mute')continue;
   rows.push({userId:id,handle:r.handle||log.handle||'',label:r.label||'No location returned',connectedVia:r.connectedVia||'Not provided'});
  }return rows.sort((a,b)=>(a.handle||a.userId).localeCompare(b.handle||b.userId));
 }
@@ -17,12 +17,15 @@ async function bulkRestoreCommand(message){
  await chrome.alarms.create('xflushx-bulk-restore',{periodInMinutes:0.5});scheduleLocationWake(Date.now()+1000);return {ok:true};
 }
 async function drainBulkRestore(){
- await recoverRateLimit();const data=await chrome.storage.local.get(null);if(data.pauseReason||data.rateLimitUntil>Date.now())return;if(data.nextRequestAt>Date.now()){scheduleLocationWake(data.nextRequestAt);return;}
+ await recoverRateLimit();
+ const gate=await chrome.storage.local.get({pauseReason:'',nextRequestAt:0,rateLimitUntil:0});if(gate.pauseReason||Math.max(gate.nextRequestAt,gate.rateLimitUntil)>Date.now())return;
+ if(typeof chrome.storage.local.getKeys==='function'){const keys=(await chrome.storage.local.getKeys()).filter(key=>key.startsWith('bulkRestore:')),defaults=Object.fromEntries(keys.map(key=>[key,null])),saved=await chrome.storage.local.get(defaults);if(!Object.values(saved).some(job=>job?.state==='running'&&job.pending?.length)){await chrome.alarms?.clear?.('xflushx-bulk-restore');return;}}
+ const data=await chrome.storage.local.get(null);if(data.pauseReason||data.rateLimitUntil>Date.now())return;if(data.nextRequestAt>Date.now()){scheduleLocationWake(data.nextRequestAt);return;}
  const jobs=Object.entries(data).filter(([k,j])=>k.startsWith('bulkRestore:')&&j.state==='running'&&j.pending?.length);if(!jobs.length){await chrome.alarms.clear('xflushx-bulk-restore');return;}
  for(const [key,job]of jobs){const session=await readSession(job.origin);if(session.viewer!==job.viewer||!session.csrf)continue;const id=job.pending[0],candidate=bulkRestoreCandidates(data,job.viewer).find(r=>r.userId===id);if(!candidate){job.pending.shift();job.skipped++;}else{
   await chrome.storage.local.set({nextRequestAt:Date.now()+10000});
   try{await X_API.unmute(job.origin,id,session.csrf,candidate.handle);const latest=await chrome.storage.local.get(null),updates={},logKey='mute:'+job.viewer+':'+id;updates[logKey]={...latest[logKey],status:'unmuted',lastSeenUnmutedAt:Date.now(),restoredByRuleChangeAt:Date.now()};for(const prefix of ['muteSnapshot:','muteImport:']){const k=prefix+job.viewer;if(latest[k])updates[k]={...latest[k],users:(latest[k].users||[]).filter(u=>u.userId!==id)};}await chrome.storage.local.set(updates);job.pending.shift();job.restored++;}
-  catch(e){if(e.rateLimited)return;if(e.accountUnavailable){await markAccountUnavailable(id,candidate.handle,e);job.pending.shift();(job.unavailable??=[]).push({userId:id,handle:candidate.handle,error:e.message,time:Date.now()});}else if(e.pause){job.state='paused';job.error=e.message;}else{job.pending.shift();job.failures.push({userId:id,handle:candidate.handle,error:e.message,time:Date.now()});}}
+  catch(e){if(e.serverBusy||e.rateLimited)return;if(e.accountUnavailable){await markAccountUnavailable(id,candidate.handle,e);job.pending.shift();(job.unavailable??=[]).push({userId:id,handle:candidate.handle,error:e.message,time:Date.now()});}else if(e.pause){job.state='paused';job.error=e.message;}else{job.pending.shift();job.failures.push({userId:id,handle:candidate.handle,error:e.message,time:Date.now()});}}
  }if(!job.pending.length)job.state='complete';job.updatedAt=Date.now();await chrome.storage.local.set({[key]:job});if(job.state==='running'&&job.pending.length){const latest=await chrome.storage.local.get(null);scheduleLocationWake(Math.max(Date.now()+1000,latest.nextRequestAt||0,latest.rateLimitUntil||0));}return;}
 }
 chrome.alarms?.onAlarm.addListener(a=>{if(a.name==='xflushx-bulk-restore')tail=tail.catch(()=>{}).then(drainBulkRestore).catch(()=>{});});
