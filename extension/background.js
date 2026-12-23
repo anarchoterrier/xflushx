@@ -378,10 +378,17 @@ async function runLookupWork(context={}){
  const startedAt=Date.now(),phases={},before=await chrome.storage.local.get({locationNextRequestAt:0,nextRequestAt:0,locationPacing:null});
  const phase=async(name,fn)=>{const at=Date.now();try{return await fn();}finally{phases[name]=Date.now()-at;}};
  try{await phase('restoration',drainBulkRestore);const accountWorked=await phase('accountQueue',drainAccountQueue),data=await chrome.storage.local.get({lastAuxiliaryKind:'',prioritizeAccountQueue:false});
- if(data.prioritizeAccountQueue&&accountWorked){phases.discovery=0;phases.followers=0;}
- else if(data.lastAuxiliaryKind==='discovery'){await phase('followers',drainFollowerEnrichment);await phase('discovery',drainReplyDiscovery);}else{await phase('discovery',drainReplyDiscovery);await phase('followers',drainFollowerEnrichment);}
- await phase('muteEnrichment',enrichOneMute);await phase('schedule',scheduleNextLookupWork);}
+ if(data.prioritizeAccountQueue&&accountWorked){phases.discovery=0;phases.followers=0;phases.muteEnrichment=0;await phase('schedule',schedulePriorityRecheck);}
+ else{if(data.lastAuxiliaryKind==='discovery'){await phase('followers',drainFollowerEnrichment);await phase('discovery',drainReplyDiscovery);}else{await phase('discovery',drainReplyDiscovery);await phase('followers',drainFollowerEnrichment);}
+ await phase('muteEnrichment',enrichOneMute);await phase('schedule',scheduleNextLookupWork);}}
  finally{try{const saved=(await chrome.storage.local.get('lookupScheduler'))?.lookupScheduler||{},after=await chrome.storage.local.get({locationPacing:null,nextRequestAt:0,locationNextRequestAt:0});const version=chrome.runtime.getManifest?.().version||null,entry={at:startedAt,elapsedMs:Date.now()-startedAt,phases,wakeLateMs:Number.isFinite(context?.expectedAt)?Math.max(0,startedAt-context.expectedAt):null,locationOverdueMs:before.locationNextRequestAt?Math.max(0,startedAt-Math.max(before.locationNextRequestAt,before.nextRequestAt)):null,locationRequestCompleted:after.locationPacing?.checkedAt!==before.locationPacing?.checkedAt};await chrome.storage.local.set({lookupScheduler:{version,trackingStartedAt:saved.version===version?saved.trackingStartedAt||startedAt:startedAt,updatedAt:Date.now(),recent:[...(saved.version===version?saved.recent||[]:[]),entry].slice(-20)}});}catch{}}
+}
+// One narrow recheck after actual core work. The next cycle re-evaluates
+// eligibility; if no account work can advance, normal auxiliary scheduling resumes.
+async function schedulePriorityRecheck(){
+ const gate=await chrome.storage.local.get({enabled:false,pauseReason:'',nextRequestAt:0,rateLimitUntil:0,serverBusyUntil:0});
+ if(!gate.enabled||gate.pauseReason)return;
+ scheduleLocationWake(Math.max(Date.now()+1000,gate.nextRequestAt,gate.rateLimitUntil,gate.serverBusyUntil));
 }
 async function scheduleNextLookupWork(){
  const data=await readWorkerQueueState('schedule');if(!data.enabled||data.pauseReason)return;
