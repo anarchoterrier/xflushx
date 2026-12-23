@@ -17,3 +17,16 @@ globalThis.companionSnapshot=function(data,viewer,version,now=Date.now()){
  rules:{enabled:data.enabled===true,matchConnectedVia:data.matchConnectedVia!==false,missingLocationAction:data.missingLocationAction==='mute'?'mute':'allow',labels:(data.rules||[]).slice(0,500).map(r=>String(r.label||'Unknown').slice(0,160)+(r.includeCountries?' (include countries)':''))},
  share:{total:s.total,allTimeTotal:s.allTimeTotal,locations:rows(s.locations),allTimeLocations:rows(s.allTimeLocations),investigated:{total:i.total,muted:i.muted,notMuted:i.notMuted,pending:i.pending,failed:i.failed,resolved:i.resolved}}};
 };
+
+// Only a single explicit private IPv4 permission in a locally configured build can enable sync.
+globalThis.companionConfiguredEndpoint=function(manifest){
+ const hosts=manifest.optional_host_permissions||[];
+ if(hosts.length!==1)return null;
+ const match=hosts[0].match(/^http:\/\/(\d{1,3}(?:\.\d{1,3}){3})\/\*$/);
+ if(!match)return null;
+ try{
+  const origin=companionOrigin('http://'+match[1]+':8765');
+  if(new URL(origin).hostname!==match[1]||match[1].startsWith('127.'))return null;
+  return {origin,permission:hosts[0]};
+ }catch{return null;}
+};
