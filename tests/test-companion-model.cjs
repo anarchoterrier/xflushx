@@ -11,3 +11,13 @@ assert.ok(!JSON.stringify(snapshot).includes('12345'));
 assert.equal(snapshot.rules.labels[0],'Example (include countries)');
 assert.throws(()=>companionSnapshot(data,'999','1',1));
 console.log('companion model tests passed');
+const {configure,privateAddress}=require('../companion/configure-local-sync.cjs');
+const configured=configure({name:'xflushx'},'192.168.1.25');
+assert.deepEqual(configured.optional_host_permissions,['http://192.168.1.25/*']);
+assert.deepEqual(companionConfiguredEndpoint(configured),{origin:'http://192.168.1.25:8765',permission:'http://192.168.1.25/*'});
+assert.equal(companionConfiguredEndpoint({}),null);
+for(const pattern of ['http://*/*','http://192.168.1.1/*/extra','https://192.168.1.1/*','http://8.8.8.8/*','http://127.0.0.1/*'])assert.equal(companionConfiguredEndpoint({optional_host_permissions:[pattern]}),null);
+for(const ip of ['192.168.1.*','8.8.8.8','192.168.1.1:8765','127.0.0.1','192.168.01.25']){assert.equal(privateAddress(ip),false);assert.throws(()=>configure({},ip));}
+assert.throws(()=>configure({optional_host_permissions:['http://*/*']},'192.168.1.25'));
+assert.throws(()=>configure(configured,'192.168.1.26'));
+console.log('narrow companion configuration tests passed');
