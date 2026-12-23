@@ -11,7 +11,7 @@ function explicitEvaluationRetry(data,viewer,id,job,stamp){
 }
 function evaluationIsCurrent(data,viewer,id,job,policy){if(['rate-limited','server-busy'].includes(data['accountId:'+id]?.status))return false;const stamp=data['ruleEvaluation:'+viewer+':'+id];return !!stamp&&stamp.policyVersion===policy.version&&stamp.policyToken===policy.token&&stamp.facts===evaluationFacts(data,viewer,id)&&!explicitEvaluationRetry(data,viewer,id,job,stamp);}
 async function rememberEvaluation(data,viewer,id,policy,outcome){const key='ruleEvaluation:'+viewer+':'+id,stamp={policyVersion:policy.version,policyToken:policy.token,facts:evaluationFacts(data,viewer,id),outcome,evaluatedAt:Date.now(),retryFailedMutesAt:data.retryFailedMutesAt||0,recheckAt:data['pendingAccount:'+viewer+':'+id]?.recheckAt||0,retryLookupAt:data['pendingAccount:'+viewer+':'+id]?.retryLookupAt||0};await chrome.storage.local.set({[key]:stamp});data[key]=stamp;}
-function localCachedDecision(data,viewer,id,job){
+function localCachedDecision(data,viewer,id,job,configuredModel){
  if(data['allow:'+viewer+':'+id])return 'Always allowed';
  const record=data['accountId:'+id];if(!record)return null;
  const stamp=data['ruleEvaluation:'+viewer+':'+id];if(explicitEvaluationRetry(data,viewer,id,job,stamp))return null;
@@ -19,7 +19,7 @@ function localCachedDecision(data,viewer,id,job){
  if(id===viewer)return 'Own account';
  if(['server-busy','rate-limited'].includes(record.status))return null;
  if(!['known','missing'].includes(record.status))return 'Lookup outcome cached';
- const model=createLocationModel();model.configure(data);
+ const model=configuredModel||createLocationModel();if(!configuredModel)model.configure(data);
  const matches=recordLocations(record).some(value=>(value.field!=='Connected via'||data.matchConnectedVia!==false)&&(data.rules||[]).some(rule=>{const actual=model.resolve(value.label),target=model.resolve(rule.label);return actual&&target&&(actual.id===target.id||rule.includeCountries&&model.descendants(target.id).some(n=>n.id===actual.id));}));
  if(!matches&&!(data.muteLocationWarning===true&&record.locationAccurate===false)&&!(record.status==='missing'&&data.missingLocationAction==='mute'))return 'No rule matches';
  const previous=data['mute:'+viewer+':'+id];
@@ -28,9 +28,9 @@ function localCachedDecision(data,viewer,id,job){
  return null;
 }
 async function settleCachedAccountQueue(data){
- const policy=await evaluationPolicy(data);let removed=0;
+ const policy=await evaluationPolicy(data),model=createLocationModel();model.configure(data);let removed=0;
  for(const [key,job]of Object.entries(data)){if(!key.startsWith('pendingAccount:')||!job?.viewer||!job.userId)continue;
-  const current=evaluationIsCurrent(data,job.viewer,job.userId,job,policy),decision=current?null:localCachedDecision(data,job.viewer,job.userId,job);
+  const current=evaluationIsCurrent(data,job.viewer,job.userId,job,policy),decision=current?null:localCachedDecision(data,job.viewer,job.userId,job,model);
   if(current||decision){if(!current)await rememberEvaluation(data,job.viewer,job.userId,policy,decision);await chrome.storage.local.remove(key);delete data[key];removed++;}
  }
  return removed;

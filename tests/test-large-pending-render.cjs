@@ -1,0 +1,22 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+let refreshes=0;
+function element(tag){return {tag,children:[],textContent:'',hidden:false,append(...nodes){this.children.push(...nodes);},replaceChildren(...nodes){this.children=nodes;}};}
+const nodes=Object.fromEntries(['pendingQueue','pendingAccounts','pendingSummary','pendingPagination'].map(k=>[k,element(k)]));
+nodes.pendingQueue.open=false;
+const c=vm.createContext({Date,URL,document:{createElement:element,getElementById:id=>nodes[id]},scheduleCacheRefresh:()=>refreshes++});
+vm.runInContext(fs.readFileSync('extension/pending-queue.js','utf8'),c);
+const d={enabled:true};
+for(let i=1;i<=36670;i++)d['pendingAccount:99:'+i]={viewer:'99',userId:String(i),handle:'fixture_'+i};
+c.renderPendingAccounts(d);
+assert.equal(nodes.pendingAccounts.children.length,0,'collapsed queue creates no rows');
+assert.match(nodes.pendingSummary.textContent,/36,670/);
+nodes.pendingQueue.open=true;c.renderPendingAccounts(d);
+assert.equal(nodes.pendingAccounts.children.length,200);
+assert.match(nodes.pendingPagination.children[1].textContent,/1–200 of 36,670/);
+nodes.pendingPagination.children[2].onclick();assert.equal(refreshes,1);
+c.renderPendingAccounts(d);assert.match(nodes.pendingPagination.children[1].textContent,/201–400/);
+c.renderPendingAccounts(d,'fixture_36670');assert.equal(nodes.pendingAccounts.children.length,1);
+assert.match(nodes.pendingSummary.textContent,/1 matching/);
+nodes.pendingQueue.open=false;c.renderPendingAccounts(d);assert.equal(nodes.pendingAccounts.children.length,0);
+assert.equal(nodes.pendingPagination.children.length,0);
+console.log('36,670 queued accounts: zero collapsed rows, 200 rows per page, independent full-queue search and cleanup passed.');

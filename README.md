@@ -446,3 +446,9 @@ Version 1.40.7 keeps date-chart popups open during background work. Dashboard re
 ## Experimental local companion
 
 See [companion setup](companion/README.md) for a standalone lightweight LAN dashboard and mobile URL inbox. Optional, read-only snapshot export/import does not change the existing X request worker or rules. This preview is not a replacement for Chrome.
+
+### Large-queue performance (1.40.8)
+
+The queued account table renders only when expanded, up to 200 rows per page. Searches cover the complete queue. Closing the cached-account section clears its rendered groups; hidden Rules tabs defer background refreshes, and automatic refreshes are coalesced with one database read at a time. Existing records are not deleted.
+
+The optional **Prioritize account lookups and mutes** checkbox defers reply discovery and follower enrichment on scheduler cycles that advance account work. When account work cannot proceed, auxiliary jobs can still run subject to their existing scheduling rules. This does not change request quotas, cooldowns or the five-second target; uncheck to restore the previous mixed-work scheduling.

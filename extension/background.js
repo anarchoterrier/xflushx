@@ -291,7 +291,7 @@ async function drainAccountQueue(){
   const record=data['accountId:'+job.userId],needsLookup=!record||record.status==='failed'&&job.retryLookupAt>(record.checkedAt||0),deadline=needsLookup?data.locationNextRequestAt||0:data.muteNextRequestAt||0;
   if(deadline>Date.now()){earliest=Math.min(earliest,deadline);continue;}
   if(!sessions.has(job.origin))sessions.set(job.origin,await readSession(job.origin));const session=sessions.get(job.origin);if(session.viewer!==job.viewer||!session.csrf)continue;
-  await queuedEncounter(job,job.origin,true);return;
+  await queuedEncounter(job,job.origin,true);return true;
  }
  if(Number.isFinite(earliest))scheduleLocationWake(earliest);
 }
@@ -377,7 +377,10 @@ function queueLookupWork(context={}){
 async function runLookupWork(context={}){
  const startedAt=Date.now(),phases={},before=await chrome.storage.local.get({locationNextRequestAt:0,nextRequestAt:0,locationPacing:null});
  const phase=async(name,fn)=>{const at=Date.now();try{return await fn();}finally{phases[name]=Date.now()-at;}};
- try{await phase('restoration',drainBulkRestore);await phase('accountQueue',drainAccountQueue);const data=await chrome.storage.local.get({lastAuxiliaryKind:''});if(data.lastAuxiliaryKind==='discovery'){await phase('followers',drainFollowerEnrichment);await phase('discovery',drainReplyDiscovery);}else{await phase('discovery',drainReplyDiscovery);await phase('followers',drainFollowerEnrichment);}await phase('muteEnrichment',enrichOneMute);await phase('schedule',scheduleNextLookupWork);}
+ try{await phase('restoration',drainBulkRestore);const accountWorked=await phase('accountQueue',drainAccountQueue),data=await chrome.storage.local.get({lastAuxiliaryKind:'',prioritizeAccountQueue:false});
+ if(data.prioritizeAccountQueue&&accountWorked){phases.discovery=0;phases.followers=0;}
+ else if(data.lastAuxiliaryKind==='discovery'){await phase('followers',drainFollowerEnrichment);await phase('discovery',drainReplyDiscovery);}else{await phase('discovery',drainReplyDiscovery);await phase('followers',drainFollowerEnrichment);}
+ await phase('muteEnrichment',enrichOneMute);await phase('schedule',scheduleNextLookupWork);}
  finally{try{const saved=(await chrome.storage.local.get('lookupScheduler'))?.lookupScheduler||{},after=await chrome.storage.local.get({locationPacing:null,nextRequestAt:0,locationNextRequestAt:0});const version=chrome.runtime.getManifest?.().version||null,entry={at:startedAt,elapsedMs:Date.now()-startedAt,phases,wakeLateMs:Number.isFinite(context?.expectedAt)?Math.max(0,startedAt-context.expectedAt):null,locationOverdueMs:before.locationNextRequestAt?Math.max(0,startedAt-Math.max(before.locationNextRequestAt,before.nextRequestAt)):null,locationRequestCompleted:after.locationPacing?.checkedAt!==before.locationPacing?.checkedAt};await chrome.storage.local.set({lookupScheduler:{version,trackingStartedAt:saved.version===version?saved.trackingStartedAt||startedAt:startedAt,updatedAt:Date.now(),recent:[...(saved.version===version?saved.recent||[]:[]),entry].slice(-20)}});}catch{}}
 }
 async function scheduleNextLookupWork(){

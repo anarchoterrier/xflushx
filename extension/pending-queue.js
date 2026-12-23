@@ -1,7 +1,12 @@
 // Queue entries are separate from cached lookup results; identity remains ID-based.
-globalThis.pendingAccountRows=function(data,query=''){
+function* matchingPendingJobs(data,query=''){
  const q=query.trim().replace(/^@/,'').toLowerCase();
- return Object.entries(data).filter(([key])=>key.startsWith('pendingAccount:')).map(([,job])=>{
+ for(const key in data){if(!key.startsWith('pendingAccount:'))continue;const job=data[key];if(job&&(!q||(job.handle||'').toLowerCase().includes(q)||String(job.userId||'').includes(q)))yield job;}
+}
+globalThis.pendingAccountRows=function(data,query='',offset=0,limit=Infinity){
+ const jobs=[];let index=0;
+ for(const job of matchingPendingJobs(data,query)){if(index++<offset)continue;if(jobs.length>=limit)break;jobs.push(job);}
+ return jobs.map(job=>{
   const cache=data['accountId:'+job.userId];
   let status=cache?.status==='server-busy'?'X temporarily over capacity; automatic retry scheduled':!cache?'Waiting for first lookup':cache.status==='rate-limited'?'Lookup rate-limited; will retry':cache.status==='known'||cache.status==='missing'?'Location cached; waiting for processing slot':'Waiting to process';
   if(job.retryLookupAt&&cache?.status==='failed')status='Failed lookup queued for retry';
@@ -15,11 +20,29 @@ globalThis.pendingAccountRows=function(data,query=''){
   const detectedIn=sources[detection?.source]||'Not recorded';
   let detectedUrl;try{const u=new URL(detection?.postPath||detection?.pagePath,job.origin||'https://x.com');if(detection&&(detection.postPath||detection.pagePath)&&['https://x.com','https://twitter.com'].includes(u.origin))detectedUrl=u.origin+u.pathname;}catch{}
   return {...job,status,reason,detectedIn,detectedUrl};
- }).filter(job=>!q||(job.handle||'').toLowerCase().includes(q)||job.userId.includes(q));
+ });
 };
+let pendingPage=0,pendingQuery='';
+const PENDING_PAGE_SIZE=200;
 globalThis.renderPendingAccounts=function(data,query=''){
  const body=document.getElementById('pendingAccounts'),summary=document.getElementById('pendingSummary');if(!body||!summary)return;
- const all=pendingAccountRows(data),rows=pendingAccountRows(data,query);summary.textContent='Queued accounts · '+all.length+(query?' · '+rows.length+' matching':'');body.replaceChildren();
+ const panel=document.getElementById('pendingQueue'),nav=document.getElementById('pendingPagination');
+ let total=0;for(const key in data)if(key.startsWith('pendingAccount:'))total++;
+ let matched=total;if(query){matched=0;for(const job of matchingPendingJobs(data,query))matched++;}
+ const fmt=n=>n.toLocaleString('en-US');
+ summary.textContent='Queued accounts · '+fmt(total)+(query?' · '+fmt(matched)+' matching':'');
+ if(query!==pendingQuery){pendingQuery=query;pendingPage=0;}
+ body.replaceChildren();
+ if(panel?.open===false){if(nav){nav.replaceChildren();nav.hidden=true;}return;}
+ const pages=Math.max(1,Math.ceil(matched/PENDING_PAGE_SIZE));
+ pendingPage=Math.max(0,Math.min(pages-1,pendingPage));
+ const offset=pendingPage*PENDING_PAGE_SIZE,rows=pendingAccountRows(data,query,offset,PENDING_PAGE_SIZE);
+ if(nav){nav.replaceChildren();nav.hidden=pages<=1;const prev=document.createElement('button'),next=document.createElement('button'),label=document.createElement('span');
+  prev.textContent='Previous';next.textContent='Next';prev.disabled=pendingPage===0;next.disabled=pendingPage>=pages-1;
+  label.textContent=matched?fmt(offset+1)+'–'+fmt(Math.min(matched,offset+PENDING_PAGE_SIZE))+' of '+fmt(matched):'0 accounts';
+  prev.onclick=()=>{pendingPage=Math.max(0,pendingPage-1);globalThis.scheduleCacheRefresh?.();};
+  next.onclick=()=>{pendingPage++;globalThis.scheduleCacheRefresh?.();};nav.append(prev,label,next);
+ }
  for(const job of rows){
   const tr=document.createElement('tr'),account=document.createElement('td'),link=document.createElement('a');link.textContent=job.handle?'@'+job.handle:job.userId;link.href='https://x.com/i/user/'+job.userId;link.target='_blank';link.rel='noopener';account.append(link);
   const id=document.createElement('small');id.textContent='ID '+job.userId;account.append(id);
