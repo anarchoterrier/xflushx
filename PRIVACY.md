@@ -89,3 +89,8 @@ The optional activity-sharing card is generated locally from recorded mute times
 Encounter records include local first-seen and last-seen dates for unique-account activity summaries. Repeat visits update last-seen at most once per minute; these dates are not sent to any service.
 
 Share to X sends the visible edited caption to X in a compose URL only after a click and successful image copy. The image stays on the clipboard until the user pastes it. Nothing is posted automatically.
+
+
+## Optional local companion preview
+
+When explicitly requested, the companion setup page creates a JSON file with the selected account's aggregate dashboard/share metrics, rule labels and key settings. The user manually imports the file to their local companion server. The snapshot does not contain raw local storage, account IDs, account handles, X cookies or X authorization headers. The self-hosted server retains the latest snapshot and user-submitted URLs with review timestamps in SQLite. Rules and submissions may be private. No maintainer receives this data automatically; use a trusted network, preferably encrypted transport, and do not expose the server publicly. The inbox does not contact X or perform mute actions. No additional Chrome host permissions are required.
