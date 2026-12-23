@@ -442,3 +442,7 @@ New location lookups retain X’s `about_profile.location_accurate` boolean when
 The dashboard’s muted-by-date chart shows an immediate country/region bar-chart breakdown on hover or keyboard focus. Breakdowns use the same current mute membership, origin filter and local date boundaries as the date bars; clicking a date still opens its account list.
 
 Version 1.40.7 keeps date-chart popups open during background work. Dashboard refreshes are coalesced, irrelevant scheduler writes are ignored, and pending updates are applied after the popup closes. Placement avoids the hovered date column, including near viewport edges; the popup remains scrollable.
+
+## Experimental local companion
+
+See [companion setup](companion/README.md) for a standalone lightweight LAN dashboard and mobile URL inbox. Optional, read-only snapshot export/import does not change the existing X request worker or rules. This preview is not a replacement for Chrome.

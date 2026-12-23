@@ -1,0 +1,8 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>xflushx companion</title><link rel="stylesheet" href="/style.css"></head><body>
+<header><h1>xflushx <span>companion</span></h1><p>Local dashboard and submission inbox</p></header>
+<main><section><h2>Connect</h2><form id="login"><label>Companion access token<input type="password" id="token" autocomplete="off" required></label><button>Connect / refresh</button></form><p id="status" role="status"></p></section>
+<div id="content" hidden><section><h2>Submit a profile or post</h2><form id="submit"><label>X URL<input id="url" type="url" placeholder="https://x.com/…" required></label><button>Add to inbox</button></form><p>Submissions wait here for manual review; no X requests are made.</p><div id="inbox"></div><button id="purge">Delete reviewed submissions</button></section>
+<section><h2>Extension status</h2><form id="import"><label>Import extension snapshot JSON<input id="snapshotFile" type="file" accept=".json,application/json" required></label><button>Import</button></form><p id="freshness"></p><div id="metrics" class="metrics"></div><div id="locations"></div></section>
+<section><h2>Rules snapshot</h2><p id="ruleMode"></p><ul id="rules"></ul></section>
+<section><h2>Share activity</h2><p>Rolling 24 hours as of the snapshot time, not the current time. No automatic posting.</p><div id="share"></div><p><a id="download" hidden download="xflushx-activity.png">Download PNG</a></p><label>Suggested text<textarea id="caption" readonly rows="5"></textarea></label></section></div></main>
+<script src="/activity-share-model.js"></script><script src="/activity-share-render.js"></script><script src="/app.js"></script></body></html>
