@@ -1,6 +1,5 @@
 'use strict';
 const $=id=>document.getElementById(id);
-let connection=null,busy=false;
 const status=text=>{$('status').textContent=text;};
 async function init(){
  const data=await chrome.storage.local.get(null),viewers=companionViewers(data);
@@ -8,27 +7,13 @@ async function init(){
  if(viewers.includes(data.lastMuteViewer))$('viewer').value=data.lastMuteViewer;
  $('publish').disabled=!viewers.length;if(!viewers.length)status('No recorded X account yet.');
 }
-async function send(){
- if(!connection||busy)return;busy=true;$('publish').disabled=true;
- try{
-  const {origin,token,viewer}=connection;
-  const data=await chrome.storage.local.get(null),snapshot=companionSnapshot(data,viewer,chrome.runtime.getManifest().version);
-  const response=await fetch(origin+'/api/snapshot',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(snapshot),credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(10000)});
-  if(!response.ok)throw Error('Server returned HTTP '+response.status);
-  const result=await response.json();status('Snapshot published '+new Date(result.receivedAt).toLocaleString());
-  $('automatic').disabled=false;$('open').href=origin;$('open').hidden=false;
- }catch(e){status('Publish failed: '+e.message);$('automatic').checked=false;}finally{busy=false;$('publish').disabled=false;}
-}
 $('publish').onclick=async()=>{
+ $('publish').disabled=true;
  try{
-  const origin=companionOrigin($('origin').value),token=$('token').value;
-  if(token.length<32)throw Error('Enter the companion access token.');
-  // Chrome grants only the chosen host; optional wildcard declaration is not an installation grant.
-  const allowed=await chrome.permissions.request({origins:[origin.replace(/:\d+$/,'')+'/*']});
-  if(!allowed)throw Error('Host permission not granted.');
-  connection={origin,token,viewer:$('viewer').value};await send();
- }catch(e){status(e.message);}
+  const data=await chrome.storage.local.get(null),snapshot=companionSnapshot(data,$('viewer').value,chrome.runtime.getManifest().version);
+  const objectUrl=URL.createObjectURL(new Blob([JSON.stringify(snapshot)],{type:'application/json'}));
+  const a=document.createElement('a');a.href=objectUrl;a.download='xflushx-companion-snapshot.json';a.click();setTimeout(()=>URL.revokeObjectURL(objectUrl),30000);
+  status('Snapshot prepared. Import the file in your companion dashboard.');
+ }catch(e){status(e.message);}finally{$('publish').disabled=false;}
 };
-for(const id of ['origin','token','viewer'])$(id).oninput=()=>{connection=null;$('automatic').checked=false;$('automatic').disabled=true;$('open').hidden=true;};
-setInterval(()=>{if($('automatic').checked)send();},300000);
 init().catch(e=>status(e.message));
