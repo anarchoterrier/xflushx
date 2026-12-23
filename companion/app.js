@@ -24,3 +24,5 @@ $('login').onsubmit=e=>{e.preventDefault();token=$('token').value;$('token').val
 $('submit').onsubmit=e=>{e.preventDefault();run(async()=>{const r=await api('/api/inbox',{url:$('url').value});$('url').value='';await refresh();return r.added?'Added to inbox.':'Already submitted.';});};
 $('purge').onclick=()=>{if(confirm('Delete all reviewed submissions?'))run(async()=>{await api('/api/delete-reviewed',{});await refresh();});};
 setInterval(()=>{if(token)run(refresh);},60000);
+
+$('import').onsubmit=e=>{e.preventDefault();run(async()=>{const file=$('snapshotFile').files[0];if(!file||file.size>512*1024)throw Error('Choose a snapshot JSON file under 512 KB.');const snapshot=JSON.parse(await file.text());await api('/api/snapshot',snapshot);$('snapshotFile').value='';await refresh();return 'Snapshot imported.';});};
