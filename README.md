@@ -414,3 +414,8 @@ Version 1.39.6 resets discovery timeline/post checkpoints created by the older p
 ### Refresh after extension reloads
 
 Reloading or updating an unpacked extension invalidates the extension connection in already-open X tabs. Refresh all open X tabs after reloading the extension. The content script stops stale observers and displays a Refresh tab prompt rather than repeatedly throwing errors. Persisted queues remain saved; detections not yet delivered from an invalidated tab require a fresh page detection.
+
+
+## Experimental local companion
+
+See [companion setup](companion/README.md) for a standalone lightweight LAN dashboard and mobile URL inbox. Optional, read-only snapshot export/import does not change the existing X request worker or rules. This preview is not a replacement for Chrome.
