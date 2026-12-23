@@ -60,7 +60,8 @@
  if(get('dashMapField'))get('dashMapField').onchange=render;
  get('dashGrouping').onchange=render;get('dashViewer').onchange=()=>{viewer=get('dashViewer').value;render();};
  let refreshTimer=null,refreshPending=false;
- function scheduleRefresh(){if(!refreshPending||refreshTimer!==null||get('dashboardPanel').hidden||datePopupBusy())return;refreshTimer=setTimeout(()=>{refreshTimer=null;if(get('dashboardPanel').hidden||datePopupBusy())return;refreshPending=false;render(true);},2000);}
+ function scheduleRefresh(){if(!refreshPending||refreshTimer!==null||get('dashboardPanel').hidden||document.hidden===true||datePopupBusy())return;refreshTimer=setTimeout(()=>{refreshTimer=null;if(get('dashboardPanel').hidden||document.hidden===true||datePopupBusy())return;refreshPending=false;render(true);},15000);}
+ document.addEventListener?.('visibilitychange',scheduleRefresh);
  chrome.storage.onChanged.addListener((changes,area)=>{
   if(area!=='local'||get('dashboardPanel').hidden||!Object.keys(changes).some(key=>/^(?:accountId:|accountAvailability:|mute:|muteSnapshot:|muteImport:|muteEnrichment:|pendingAccount:|allow:|encounter:)/.test(key)||['enabled','pauseReason','rateLimitUntil','rules','locationAliases','locationCustom','missingLocationAction','muteLocationWarning','matchConnectedVia','lastMuteViewer'].includes(key)))return;
   refreshPending=true;scheduleRefresh();

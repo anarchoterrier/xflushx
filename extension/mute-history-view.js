@@ -1,7 +1,8 @@
 (() => {
  const expandedGroups=new Set();let renderScheduled=false,renderDirty=false,renderVersion=0;
- function scheduleRender(){renderDirty=true;if(document.getElementById('mutedPanel')?.hidden||renderScheduled)return;renderScheduled=true;setTimeout(()=>{renderScheduled=false;if(document.getElementById('mutedPanel')?.hidden)return;renderDirty=false;render();},150);}
+ function scheduleRender(){renderDirty=true;if(document.getElementById('mutedPanel')?.hidden||document.hidden===true||renderScheduled)return;renderScheduled=true;setTimeout(()=>{renderScheduled=false;if(document.getElementById('mutedPanel')?.hidden||document.hidden===true)return;renderDirty=false;render();},15000);}
  document.addEventListener?.('xflushx-tab-change',()=>{if(renderDirty&&!document.getElementById('mutedPanel')?.hidden)scheduleRender();});
+ document.addEventListener?.('visibilitychange',()=>{if(renderDirty)scheduleRender();});
  const get=id=>document.getElementById(id);let syncing=false,selectedViewer='';
  async function act(button,type,user){
   button.disabled=true;

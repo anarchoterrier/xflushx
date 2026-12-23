@@ -15,11 +15,11 @@ function renderRules(){
 
 }
 function aggregateInbox(data){
- const rows=new Map();for(const [key,value]of Object.entries(data))if(key.startsWith('unmapped:'))rows.set(key,structuredClone(value));
+ const rows=new Map(),seen=new Map();for(const [key,value]of Object.entries(data))if(key.startsWith('unmapped:'))rows.set(key,structuredClone(value));
  for(const [key,record]of Object.entries(data))if(key.startsWith('accountId:'))for(const value of reviewLocations(record)){
   const raw=value.label,id='unmapped:'+encodeURIComponent(locationKey(raw)||'(missing)');
   const row=rows.get(id)||{label:raw,kind:raw?'unmapped':'missing',accountIds:[],variants:[],firstSeen:record.checkedAt};
-  if(!row.accountIds.includes(record.userId))row.accountIds.push(record.userId);
+  if(!seen.has(id))seen.set(id,new Set(row.accountIds));if(!seen.get(id).has(record.userId)){seen.get(id).add(record.userId);row.accountIds.push(record.userId);}
   if(value.raw&&!row.variants.includes(value.raw))row.variants.push(value.raw);rows.set(id,row);
  }
  return [...rows].filter(([,v])=>v.kind!=='missing'&&locationKey(v.label)&&!LOCATIONS.resolve(v.label));
@@ -35,11 +35,12 @@ function renderInbox(data){const body=$('unmapped');body.replaceChildren();const
  const list=$('mappingList');list.replaceChildren();for(const [raw,id]of Object.entries(settings.locationAliases)){const node=LOCATIONS.nodes().find(n=>n.id===id);const p=element('p',raw+' → '+(node?.label||'Missing target')),b=element('button','Remove mapping');b.onclick=async()=>{delete settings.locationAliases[raw];await chrome.storage.local.set({locationAliases:settings.locationAliases,cacheResetAt:Date.now()});};p.append(b);list.append(p);}for(const n of settings.locationCustom){const p=element('p',n.label+' · custom '+n.type),b=element('button','Remove location');b.onclick=async()=>{if(settings.locationCustom.some(c=>c.parent===n.id)){$('status').textContent='Move or remove child locations first.';return;}settings.locationCustom=settings.locationCustom.filter(c=>c.id!==n.id);await chrome.storage.local.set({locationCustom:settings.locationCustom,cacheResetAt:Date.now()});};p.append(b);list.append(p);}if(!list.childElementCount)list.textContent='No custom mappings or locations.';
 }
 let cacheRefreshVersion=0,refreshScheduled=false,refreshDirty=false,refreshInFlight=null,refreshAgain=false;
-function scheduleRefresh(){refreshDirty=true;if($('rulesPanel')?.hidden||document.hidden===true||refreshScheduled||refreshInFlight)return;if(typeof setTimeout!=='function'){refreshDirty=false;refresh();return;}refreshScheduled=true;setTimeout(()=>{refreshScheduled=false;if($('rulesPanel')?.hidden||document.hidden===true||refreshInFlight)return;refreshDirty=false;refresh();},2000);}
+function scheduleRefresh(){refreshDirty=true;if($('rulesPanel')?.hidden||document.hidden===true||refreshScheduled||refreshInFlight)return;if(typeof setTimeout!=='function'){refreshDirty=false;refresh();return;}refreshScheduled=true;setTimeout(()=>{refreshScheduled=false;if($('rulesPanel')?.hidden||document.hidden===true||refreshInFlight)return;refreshDirty=false;refresh();},15000);}
 globalThis.scheduleCacheRefresh=scheduleRefresh;
+globalThis.refreshCacheView=()=>refresh();
 document.addEventListener?.('xflushx-tab-change',()=>{if(refreshDirty&&!$('rulesPanel')?.hidden)scheduleRefresh();});
 document.addEventListener?.('visibilitychange',()=>{if(refreshDirty&&document.hidden!==true)scheduleRefresh();});
-for(const id of ['pendingQueue','accountCachePanel'])$(id)?.addEventListener?.('toggle',()=>scheduleRefresh());
+for(const id of ['pendingQueue','accountCachePanel'])$(id)?.addEventListener?.('toggle',()=>refresh());
 function lookupSustainedCeiling(data){
  const pace=data.locationPacing,quotas=pace?.quotas?.length?pace.quotas:pace?.quota?[pace.quota]:[],rates=[];
  for(const quota of quotas){if(!Number.isSafeInteger(quota.limit)||quota.limit<=0)continue;const scope=quota.scope||'endpoint',saved=data.locationQuotaWindows?.[scope],windowMs=scope==='app24h'?86400000:Math.max(60000,quota.windowMs||saved?.windowMs||900000);rates.push(quota.limit/windowMs*3600000);}
@@ -71,7 +72,22 @@ function renderLookupStatusCards(data,total,counts,queued,queueState){
  card('Follower counts',number(followerPending)+' pending',number(followerIssues)+' needing review'+(data.followerEnrichmentPause?' · Paused: '+data.followerEnrichmentPause:''),followerIssues||data.followerEnrichmentPause?'needs-review':'');
 }
 function refresh(){if(refreshInFlight){refreshAgain=true;cacheRefreshVersion++;return refreshInFlight;}refreshDirty=false;refreshInFlight=(async()=>{do{refreshAgain=false;await refreshNow();}while(refreshAgain);})().finally(()=>{refreshInFlight=null;if(refreshDirty)scheduleRefresh();});return refreshInFlight;}
-async function refreshNow(){const version=++cacheRefreshVersion;const data=await chrome.storage.local.get(null);if(version!==cacheRefreshVersion)return;const records=Object.entries(data).filter(([key])=>key.startsWith('accountId:'));const counts={};for(const [,r]of records)counts[r.status]=(counts[r.status]||0)+1;const result=$('cacheSearch').value.trim()?searchCachedAccounts(data,$('cacheSearch').value):{query:'',matches:[]},query=result.query,record=result.exact||(result.matches.length===1?result.matches[0]:null),id=record?.userId||'',mutes=Object.entries(data).filter(([k])=>k.startsWith('mute:')&&k.endsWith(':'+id)).map(([,v])=>v);
+// Routine KPI refresh needs cache and queue rows, not discovery tasks, encounters or mute history.
+async function readRulesViewState(){
+ const store=chrome.storage.local;
+ if(typeof store.getKeys!=='function')return store.get(null);
+ const full=$('accountCachePanel')?.open!==false||!!$('cacheSearch').value.trim();
+ const keys=await store.getKeys(),selected=[],counts=[],pendingEncounters=new Set($('pendingQueue')?.open===true?keys.filter(k=>k.startsWith('pendingAccount:')).map(k=>'encounter:'+k.slice(15)):[]);
+ const settings=new Set(['enabled','pauseReason','rateLimitUntil','serverBusyUntil','locationNextRequestAt','locationPacing','locationQuotaWindows','rules','locationAliases','locationCustom','matchConnectedVia','missingLocationAction','muteLocationWarning','lastMuteViewer','nextRequestAt']);
+ for(const key of keys){
+  if(settings.has(key)||pendingEncounters.has(key)||/^(accountId|pendingAccount|unmapped|lookupThroughput):/.test(key)||full&&/^(mute|muteSnapshot|allow|encounter|accountAvailability|accountType|profileStats|pendingFollower|followerFailure):/.test(key))selected.push(key);
+  else if(/^(pendingFollower|followerFailure):/.test(key))counts.push(key);
+ }
+ const data=await store.get(selected);
+ for(const key of counts)data[key]=null;
+ return data;
+}
+async function refreshNow(){const version=++cacheRefreshVersion;const data=await readRulesViewState();if(version!==cacheRefreshVersion)return;const records=Object.entries(data).filter(([key])=>key.startsWith('accountId:'));const counts={};for(const [,r]of records)counts[r.status]=(counts[r.status]||0)+1;const result=$('cacheSearch').value.trim()?searchCachedAccounts(data,$('cacheSearch').value):{query:'',matches:[]},query=result.query,record=result.exact||(result.matches.length===1?result.matches[0]:null),id=record?.userId||'',mutes=Object.entries(data).filter(([k])=>k.startsWith('mute:')&&k.endsWith(':'+id)).map(([,v])=>v);
 const queuedCount=Object.keys(data).filter(key=>key.startsWith('pendingAccount:')).length;
 const queueState=data.serverBusyUntil>Date.now()?'X temporarily busy':data.rateLimitUntil>Date.now()?'Cooling down':data.pauseReason?'Paused':!data.enabled?'Automatic muting off':queuedCount?'Waiting / processing':'No pending accounts';
 renderLookupStatusCards(data,records.length,counts,queuedCount,queueState);
@@ -92,7 +108,7 @@ $('forget').onclick=async()=>{const data=await chrome.storage.local.get(null),re
 $('clearCache').onclick=async()=>{if(!confirm('Clear all lookup results and allow accounts to be checked again? Existing X mutes remain.'))return;const data=await chrome.storage.local.get(null);await chrome.storage.local.remove(Object.keys(data).filter(k=>k.startsWith('accountId:')));await chrome.storage.local.set({cacheResetAt:Date.now()});};
 $('saveQuery').onclick=async()=>{const queryId=$('queryId').value.trim();if(!/^[A-Za-z0-9_-]{5,100}$/.test(queryId)){$('status').textContent='Enter a valid query identifier.';return;}await chrome.storage.local.set({queryId});$('status').textContent='Query ID saved.';};
 chrome.storage.local.get({rules:[],enabled:false,locationAliases:{},locationCustom:[],queryId:'zUnx-DLN9dkwOkNhTLySjg'},s=>{settings=s;$('enabled').checked=s.enabled;$('queryId').value=s.queryId;configure();renderRules();refresh();});
-chrome.storage.onChanged.addListener(async(changes,area)=>{if(area!=='local'||Object.keys(changes).every(key=>/^(profileStats:)/.test(key)))return;if(changes.rules||changes.enabled||changes.locationAliases||changes.locationCustom){const latest=await chrome.storage.local.get({rules:[],enabled:false,locationAliases:{},locationCustom:[]});Object.assign(settings,latest);$('enabled').checked=settings.enabled;configure();renderRules();}if(!document.activeElement?.closest('#unmapped'))scheduleRefresh();});
+chrome.storage.onChanged.addListener(async(changes,area)=>{if(area!=='local'||!Object.keys(changes).some(key=>/^(accountId|accountType|accountAvailability|pendingAccount|pendingFollower|followerFailure|lookupThroughput|unmapped|mute|muteSnapshot|allow|encounter):/.test(key)||['rules','enabled','locationAliases','locationCustom','pauseReason','rateLimitUntil','serverBusyUntil','locationPacing','locationQuotaWindows','locationNextRequestAt','nextRequestAt','matchConnectedVia','missingLocationAction','muteLocationWarning','lastMuteViewer'].includes(key)))return;if(changes.rules||changes.enabled||changes.locationAliases||changes.locationCustom){const latest=await chrome.storage.local.get({rules:[],enabled:false,locationAliases:{},locationCustom:[]});Object.assign(settings,latest);$('enabled').checked=settings.enabled;configure();renderRules();}if(!document.activeElement?.closest('#unmapped'))scheduleRefresh();});
 
 chrome.storage.local.get({missingLocationAction:'allow'},s=>{$('missingLocationAction').value=s.missingLocationAction;});
 $('missingLocationAction').onchange=async()=>{await chrome.storage.local.set({missingLocationAction:$('missingLocationAction').value});$('status').textContent='Missing-location preference saved. Cached accounts are reevaluated when encountered.';};

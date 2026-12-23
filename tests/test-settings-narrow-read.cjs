@@ -1,0 +1,26 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const fixture=fs.readFileSync('tests/test-settings.cjs','utf8').split('(async()=>{')[0];
+const {context,ids,data,settle}=new Function('require',fixture+';return {context,ids,data,settle};')(require);
+(async()=>{
+ await settle();let requested;
+ Object.assign(data,{'replyDiscoveryTask:99:fixture:1':{payload:'unrelated'},'encounter:99:42':{userId:'42'},'muteSnapshot:99':{users:[]},'pendingAccount:99:88':{userId:'88'},'pendingFollower:88':{userId:'88'},'followerFailure:42':{error:'fixture'},'lookupThroughput:99':{buckets:[]},locationPacing:{quota:{remaining:38,limit:50}}});
+ const store=context.chrome.storage.local;
+ store.getKeys=async()=>Object.keys(data);
+ store.get=async keys=>{assert.ok(Array.isArray(keys));requested=[...keys];return Object.fromEntries(keys.map(k=>[k,data[k]]));};
+ ids.accountCachePanel.open=false;
+ const summary=await context.readRulesViewState();
+ assert.ok(!requested.includes('replyDiscoveryTask:99:fixture:1'));
+ assert.ok(!requested.includes('encounter:99:42'));
+ assert.ok(!requested.includes('muteSnapshot:99'));
+ assert.ok(!requested.includes('pendingFollower:88'));
+ assert.ok(Object.hasOwn(summary,'pendingFollower:88'));
+ assert.ok(Object.hasOwn(summary,'followerFailure:42'));
+ assert.equal(summary['accountId:42'].handle,'alice');
+ assert.equal(summary.locationPacing.quota.remaining,38);
+ ids.accountCachePanel.open=true;
+ await context.readRulesViewState();
+ assert.ok(requested.includes('encounter:99:42'));
+ assert.ok(requested.includes('muteSnapshot:99'));
+ assert.ok(!requested.includes('replyDiscoveryTask:99:fixture:1'));
+ console.log('Collapsed settings cache skips unrelated storage values while preserving queue and follower KPIs; expanded account inspection retains data.');
+})().catch(e=>{console.error(e);process.exitCode=1;});

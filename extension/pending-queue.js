@@ -40,8 +40,8 @@ globalThis.renderPendingAccounts=function(data,query=''){
  if(nav){nav.replaceChildren();nav.hidden=pages<=1;const prev=document.createElement('button'),next=document.createElement('button'),label=document.createElement('span');
   prev.textContent='Previous';next.textContent='Next';prev.disabled=pendingPage===0;next.disabled=pendingPage>=pages-1;
   label.textContent=matched?fmt(offset+1)+'–'+fmt(Math.min(matched,offset+PENDING_PAGE_SIZE))+' of '+fmt(matched):'0 accounts';
-  prev.onclick=()=>{pendingPage=Math.max(0,pendingPage-1);globalThis.scheduleCacheRefresh?.();};
-  next.onclick=()=>{pendingPage++;globalThis.scheduleCacheRefresh?.();};nav.append(prev,label,next);
+  prev.onclick=()=>{pendingPage=Math.max(0,pendingPage-1);(globalThis.refreshCacheView||globalThis.scheduleCacheRefresh)?.();};
+  next.onclick=()=>{pendingPage++;(globalThis.refreshCacheView||globalThis.scheduleCacheRefresh)?.();};nav.append(prev,label,next);
  }
  for(const job of rows){
   const tr=document.createElement('tr'),account=document.createElement('td'),link=document.createElement('a');link.textContent=job.handle?'@'+job.handle:job.userId;link.href='https://x.com/i/user/'+job.userId;link.target='_blank';link.rel='noopener';account.append(link);

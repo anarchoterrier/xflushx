@@ -454,3 +454,5 @@ The queued account table renders only when expanded, up to 200 rows per page. Se
 The optional **Prioritize account lookups and mutes** checkbox defers reply discovery and follower enrichment on scheduler cycles that advance account work. When account work cannot proceed, auxiliary jobs can still run subject to their existing scheduling rules. This does not change request quotas, cooldowns or the five-second target; uncheck to restore the previous mixed-work scheduling.
 
 Version 1.40.9 also defers automatic mute-history location enrichment after successful core work in priority mode, uses a narrow scheduler recheck instead of immediately scanning all queues again, and checks for active history enrichment jobs before reading their data. Regular scheduling resumes if core work cannot proceed. Existing jobs, request gates and cooldowns are preserved.
+
+Version 1.40.10 reduces settings-page overhead: collapsed cache KPI refreshes read only relevant storage records, background UI updates are coalesced to 15 seconds, hidden restoration panels avoid reads, and unmapped account deduplication uses sets. Account lookup pacing and stored data are unchanged.
