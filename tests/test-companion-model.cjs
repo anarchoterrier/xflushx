@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict');
+require('../extension/companion-model.js');
+assert.equal(companionOrigin('http://192.168.178.2:8765'),'http://192.168.178.2:8765');
+for(const origin of ['https://example.com','http://192.168.1.1/a','http://a:b@192.168.1.1','http://192.168.1.1?foo','http://8.8.8.8']) assert.throws(()=>companionOrigin(origin));
+global.dashboardMetrics=()=>({total:1,origins:{verified:1},cacheTotal:2,pending:1,exceptions:0,countries:[{label:'Example',count:1,handle:'secret'}],regions:[]});
+global.activityShareMetrics=()=>({total:1,allTimeTotal:1,locations:[],allTimeLocations:[],investigated:{total:1,muted:1,notMuted:0,pending:0,failed:0,resolved:1}});
+const data={lastMuteViewer:'12345',rules:[{label:'Example',includeCountries:true}],auth_token:'secret','accountId:6789':{handle:'secret'}};
+const snapshot=companionSnapshot(data,'12345','1.39.6',1);
+assert.ok(!JSON.stringify(snapshot).includes('secret'));
+assert.ok(!JSON.stringify(snapshot).includes('12345'));
+assert.equal(snapshot.rules.labels[0],'Example (include countries)');
+assert.throws(()=>companionSnapshot(data,'999','1',1));
+console.log('companion model tests passed');
