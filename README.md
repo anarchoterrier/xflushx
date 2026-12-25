@@ -1,6 +1,16 @@
 # xflushx
 
+Exporting a public account-location list from your Pi? See [Publish discovered account locations](docs/PUBLISH-LOCATIONS.md).
+
 An independent Chrome extension for customizing the X/Twitter browsing experience: location mute rules, account insights, ad and autoplay controls, clean links, media actions and post screenshots.
+
+## Execution modes (1.41.0)
+
+**Full Chrome mode** is the default and retains all browser and account-processing features. No companion is required.
+
+**Pi companion mode** loads only account detection and cached location tags in Chrome. The Pi owns location lookups, rule evaluation, verified mute/unmute actions, reply discovery and missing follower requests. Chrome submits new IDs through a persistent outbox; cached locations, counts, exceptions, policy and current mute state synchronize back automatically. Closing the setup panel does not stop syncing. Chrome must be running to discover accounts or receive updates; the Pi continues its own queues while Chrome is closed.
+
+Connect through **Optional local companion server → Where xflushx runs**. Initial setup copies existing data automatically; later transfers are incremental. Mode changes preserve queued accounts, discovery checkpoints and cooldowns. Manage Pi-mode rules and account actions on the Pi dashboard. See [the update and mode guide](companion/GUI-WORKER-GUIDE.md). The older file handoff tools remain available for backups and legacy installations.
 
 ## Setup guide
 
@@ -456,3 +466,31 @@ The optional **Prioritize account lookups and mutes** checkbox defers reply disc
 Version 1.40.9 also defers automatic mute-history location enrichment after successful core work in priority mode, uses a narrow scheduler recheck instead of immediately scanning all queues again, and checks for active history enrichment jobs before reading their data. Regular scheduling resumes if core work cannot proceed. Existing jobs, request gates and cooldowns are preserved.
 
 Version 1.40.10 reduces settings-page overhead: collapsed cache KPI refreshes read only relevant storage records, background UI updates are coalesced to 15 seconds, hidden restoration panels avoid reads, and unmapped account deduplication uses sets. Account lookup pacing and stored data are unchanged.
+
+### Companion branch 1.40.11: resource use and queue housekeeping
+
+Active settings views now read only the record families required for their existing metrics; discovery task payloads and worker telemetry are excluded. Muted-account rows and action handlers are built only inside expanded origin/country/date groups. Collapsing a parent or leaving the muted tab releases those rows while preserving expansion choices. The rules cache tree is released when leaving its tab. No cached facts, queues, rules or mute records are deleted by these view changes.
+
+Completed cached decisions are committed in batches of up to 100 before their pending entries are removed. A 5,000-account no-op settlement requires 101 storage calls rather than 10,001. Queue scheduling finds deadlines without sorting the entire account backlog a second time. These changes reduce local housekeeping costs; endpoint spacing, quota cooldowns, normal queue priority and network rate limits are unchanged.
+
+For Pi-to-X connectivity, see `companion/diagnose_x.py`. The companion on this branch remains a dashboard/snapshot service, not an authenticated standalone X worker. The Shill Index remains deferred.
+
+### Companion branch 1.40.12: standalone request diagnosis
+
+Adds an isolated, single-account location probe with an explicit read-only browser request template and bounded, redacted failure reporting. It preserves all 1.40.11 memory/queue improvements and the current companion service. The template supports the observed api.x.com AboutAccountQuery host/path/query and logged-in Relay flag; no authentication workaround, automatic retry or background Pi processing is introduced. See companion/README.md for offline checks and operator-run validation. Direct authentication is not considered verified until a live response passes the numeric account-ID check.
+
+### Companion branch 1.40.13: durable Pi location batches
+
+Adds explicit export/import for pending location lookups, persistent browser-to-Pi ownership, an independently resumable location-only Node worker, quota/cooldown persistence, crash review, and validated idempotent merging into the existing cache. Original Chrome jobs remain until normal rule processing completes. Existing successful cache facts, exceptions, rules, dashboard designs and companion SQLite data are retained. The worker does not issue mute actions; Chrome applies current rules after results are imported. [Deployment and operation](companion/PI-LOCATION-WORKER-GUIDE.md). No automated LAN queue synchronization or Shill Index work is included.
+
+### Companion branch 1.40.14: companion worker controls
+
+The Pi companion dashboard can import queue files, adopt existing CLI batches, start/pause/resume/stop its location worker, show live progress and quota/cooldown cards, list latest review accounts, and download partial/completed result files after stopping. Existing Chrome 1.40.13 queue handoffs remain compatible. Worker checkpoints and journals are retained. The API exposes only fixed authenticated actions and sanitized counts; credentials remain on the Pi. Three-second worker polls read small progress files and do not rebuild share canvases or scan full queues. A one-time companion update/restart is needed; routine operation then uses the dashboard. See [companion controls](companion/GUI-WORKER-GUIDE.md).
+
+### Companion branch 1.40.15: bounded response diagnostics
+
+Adds a companion Copy lookup diagnostic action and saved per-failure HTTP/parser/response-shape metadata. Older paused batches can identify the last journal account without another X request. Raw response bodies, arbitrary messages and credentials are excluded. This improves diagnosis; it does not guess deletion, silently skip unexpected responses or classify them as no-location. Existing batch/cache/queue formats are unchanged.
+
+### Companion branch 1.40.16: account-scoped missing-profile review
+
+The observed HTTP200 JSON response for one queued handle contained data but no expected user container or account identity. That exact shape now becomes a review item instead of blocking the entire batch or being treated as no-location. An exact saved failure can be migrated from the last deferred journal entry without repeating its request. Three consecutive missing profiles pause the batch with the third account still pending, guarding against a broad API schema problem. Existing cached results, original Chrome jobs, exceptions and result-import compatibility are retained.

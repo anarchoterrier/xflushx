@@ -2,11 +2,11 @@ const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('nod
 const ext=require('node:path').join(__dirname,'../extension');
 (async()=>{
  const items=new Map(),fetches=[],requests=[],timers=new Map();
- const get=id=>{if(!items.has(id))items.set(id,{value:'',hidden:true,disabled:false,options:[],append(o){this.options.push(o);if(!this.value)this.value=o.value;}});return items.get(id);};
+ const get=id=>{if(!items.has(id))items.set(id,{value:'',hidden:true,disabled:false,options:[],addEventListener(){},append(o){this.options.push(o);if(!this.value)this.value=o.value;}});return items.get(id);};
  const manifest={version:'1.39.6',optional_host_permissions:['http://192.168.10.5/*']};
  const context={console,URL,AbortController,Blob,Date,JSON,Error,Option:class{constructor(text,value){this.text=text;this.value=value;}},
  document:{getElementById:get},setInterval:(fn,delay)=>{timers.set(1,{fn,delay});return 1;},clearInterval:id=>timers.delete(id),setTimeout,clearTimeout,
- chrome:{runtime:{getManifest:()=>manifest},storage:{local:{get:async()=>({lastMuteViewer:'123',auth_token:'X-SECRET'})}},permissions:{request:async arg=>{requests.push(arg);return true;}}},
+ chrome:{runtime:{getManifest:()=>manifest,sendMessage:async message=>message.type==='execution-status'?{mode:'chrome'}:{active:false}},storage:{local:{get:async()=>({lastMuteViewer:'123',auth_token:'X-SECRET'})}},permissions:{request:async arg=>{requests.push(arg);return true;}}},
  dashboardMetrics:()=>({total:1,origins:{verified:1},cacheTotal:2,pending:0,exceptions:0,countries:[],regions:[]}),
  activityShareMetrics:()=>({total:1,allTimeTotal:1,locations:[],allTimeLocations:[],investigated:{total:1,muted:1,notMuted:0,pending:0,failed:0,resolved:1}}),
  fetch:async (url,options)=>{fetches.push({url,options});return {ok:true,json:async()=>({receivedAt:Date.now()})};}};

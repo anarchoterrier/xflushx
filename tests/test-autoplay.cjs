@@ -18,6 +18,6 @@ class Video extends Media{constructor(src='clip.mp4'){super();this.src=src;this.
  const inserted=new Video();inserted.paused=false;observe([{type:'childList',addedNodes:[inserted]}]);assert.equal(inserted.paused,true,'new dynamic player blocked');
  const detached=new Video();detached.isConnected=false;await detached.play();assert.equal(detached.plays,1,'offscreen conversion media unaffected');
  const post=new Element([ad]);post.matches=()=>true;gesture(post);await ad.play();assert.equal(ad.plays,undefined,'clicks on whole posts cannot approve unrelated ads');
- const manifest=JSON.parse(fs.readFileSync('extension/manifest.json'));assert.ok(manifest.content_scripts.some(s=>s.world==='MAIN'&&s.run_at==='document_start'&&s.js.includes('autoplay.js')));
+ const manifest=JSON.parse(fs.readFileSync('extension/manifest.json'));assert.ok(manifest.content_scripts.some(s=>s.run_at==='document_start'&&s.js.includes('content-mode.js')));assert.ok(fs.readFileSync('extension/hybrid-worker.js','utf8').includes("world:'MAIN',files:['clean-links.js','autoplay.js']"));
  console.log('Autoplay blocking, ad/native/dynamic players, trusted manual controls, source changes, toggle, detached media and manifest wiring passed.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

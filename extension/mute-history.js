@@ -50,7 +50,8 @@ async function startMuteLocations(message){
  await enrichOneMute();return {started:true};
 }
 async function enrichOneMute(){
- const defaults={pauseReason:'',nextRequestAt:0,rateLimitUntil:0,locationNextRequestAt:0,queryId:X_API.defaultQuery};
+ if((await chrome.storage.local.get('executionMode')).executionMode?.mode==='hybrid')return;
+ const defaults={piLocationOwner:null,pauseReason:'',nextRequestAt:0,rateLimitUntil:0,locationNextRequestAt:0,queryId:X_API.defaultQuery};
  const gate=await chrome.storage.local.get(defaults);if(gate.pauseReason||Math.max(gate.nextRequestAt,gate.rateLimitUntil,gate.locationNextRequestAt)>Date.now())return;
  let data;
  if(typeof chrome.storage.local.getKeys==='function'){
@@ -65,6 +66,7 @@ async function enrichOneMute(){
   const session=await readSession(job.origin);if(session.viewer!==job.viewer||!session.csrf)continue;
   const item=job.pending[0],key='accountId:'+item.userId;
   if(!(await chrome.storage.local.get(key))[key]){
+   if(data.piLocationOwner)continue;
    let record={...item,status:'interrupted',label:'',checkedAt:Date.now(),error:'Location import interrupted; clear lookup to retry.'};
    await reserveLocationRequest({[key]:record});
    try{Object.assign(record,await X_API.lookup(job.origin,item.handle,session.csrf,data.queryId||X_API.defaultQuery,item.userId),{error:''});}
@@ -81,6 +83,7 @@ chrome.alarms?.onAlarm.addListener(alarm=>{
  if(alarm.name==='mute-location-enrichment')tail=tail.catch(()=>{}).then(enrichOneMute).catch(()=>{});
 });
 async function restoreMuteEnrichment(){
+ if((await chrome.storage.local.get('executionMode')).executionMode?.mode==='hybrid')return;
  if(!chrome.alarms)return;
  const data=await chrome.storage.local.get(null);
  if(Object.entries(data).some(([key,value])=>key.startsWith('muteEnrichment:')&&value.pending?.length))await chrome.alarms.create('mute-location-enrichment',{periodInMinutes:0.5});

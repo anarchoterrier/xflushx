@@ -25,9 +25,9 @@ globalThis.heatMapMuteTimeline=function(row,period='month',now=Date.now()){
  return {buckets,shown:buckets.reduce((n,b)=>n+b.count,0),undated:row.undatedMutes||0,total:row.muted};
 };
 globalThis.heatMapPercent=value=>value==null?'—':value>0&&value<.1?'<0.1%':new Intl.NumberFormat('en-US',{maximumFractionDigits:1}).format(value)+'%';
-globalThis.renderLocationHeatMap=function(data,viewer,field='based'){
+globalThis.renderLocationHeatMap=function(data,viewer,field='based',options={}){
  const root=document.getElementById('dashMap');if(!root)return;
- const stats=locationHeatMetrics(data,viewer,field),model=createLocationModel();model.configure(data);
+ const stats=options.metrics||locationHeatMetrics(data,viewer,field),model=createLocationModel();model.configure(data);
  const shapes=globalThis.XFLUSHX_MAP_SHAPES||[],shapeById=new Map(shapes.map(s=>[s.id,s])),countryById=new Map(stats.countries.map(r=>[r.id,r])),ns='http://www.w3.org/2000/svg';
  const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
  const svgNode=(tag,attrs={})=>{const e=document.createElementNS(ns,tag);for(const [k,v]of Object.entries(attrs))e.setAttribute(k,String(v));return e;};

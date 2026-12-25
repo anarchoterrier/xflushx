@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Display cached facts only. This module never requests account information.
 (() => {
- const identities=new Map(),records=new Map(),model=createLocationModel();
+ const identities=new Map(),records=new Map(),model=createLocationModel(),lightweight=globalThis.xflushxContentMode==='hybrid';
  let renderScheduled=false;
  function scheduleRender(){if(typeof setTimeout!=='function'){render();return;}if(renderScheduled)return;renderScheduled=true;setTimeout(()=>{renderScheduled=false;render();},30);}
  let config={locationAliases:{},locationCustom:[]};
@@ -108,18 +108,20 @@
   if(event.source!==window||event.origin!==location.origin||event.data?.source!=='xlc-identity-v1')return;
   const {handle,userId}=event.data;if(typeof handle!=='string'||!/^[A-Za-z0-9_]{1,15}$/.test(handle)||typeof userId!=='string'||!/^\d{1,25}$/.test(userId))return;
   const name=handle.toLowerCase();if(identities.get(name)===userId)return;
-  identities.set(name,userId);scheduleRender();
+  identities.set(name,userId);
+  if(lightweight&&!records.has(userId))chrome.storage.local.get('accountId:'+userId,data=>{if(data['accountId:'+userId])records.set(userId,data['accountId:'+userId]);scheduleRender();});
+  scheduleRender();
  });
- chrome.storage.local.get(null,data=>{
+ chrome.storage.local.get(lightweight?{locationAliases:{},locationCustom:[]}:null,data=>{
   config={locationAliases:data.locationAliases||{},locationCustom:data.locationCustom||[]};model.configure(config);
-  for(const [key,value]of Object.entries(data))if(key.startsWith('accountId:'))records.set(key.slice(10),value);
+  if(!lightweight)for(const [key,value]of Object.entries(data))if(key.startsWith('accountId:'))records.set(key.slice(10),value);
   render();
  });
  chrome.storage.onChanged.addListener((changes,area)=>{
   if(area!=='local')return;
   if(!Object.keys(changes).some(key=>key.startsWith('accountId:')||key==='locationAliases'||key==='locationCustom'))return;
   for(const [key,change]of Object.entries(changes)){
-   if(key.startsWith('accountId:')){const id=key.slice(10);change.newValue?records.set(id,change.newValue):records.delete(id);}
+   if(key.startsWith('accountId:')){const id=key.slice(10);if(!lightweight||[...identities.values()].includes(id)||records.has(id))change.newValue?records.set(id,change.newValue):records.delete(id);}
    else if(key==='locationAliases'||key==='locationCustom')config[key]=change.newValue||(key==='locationCustom'?[]:{});
   }
   model.configure(config);scheduleRender();

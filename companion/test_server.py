@@ -8,6 +8,7 @@ import urllib.request
 import urllib.error
 import json
 import socket
+import shutil
 from pathlib import Path
 from server import canonical_url, clean_snapshot
 
@@ -24,7 +25,7 @@ class TestCompanion(unittest.TestCase):
                 test_socket.bind(('127.0.0.1',0))
                 port=test_socket.getsockname()[1]
             token='a'*32
-            server=subprocess.Popen([sys.executable,str(Path(__file__).with_name('server.py')),'--db',tmp+'/data.db','--port',str(port)],env={**os.environ,'XFLUSHX_TOKEN':token},stdout=subprocess.DEVNULL)
+            server=subprocess.Popen([sys.executable,str(Path(__file__).with_name('server.py')),'--db',tmp+'/data.db','--port',str(port),'--worker-state-root',tmp+'/worker-state','--worker-credentials',tmp+'/missing-private.json'],env={**os.environ,'XFLUSHX_TOKEN':token},stdout=subprocess.DEVNULL)
             base='http://127.0.0.1:'+str(port)
             def req(path,body=None,auth=True):
                 headers={'Authorization':'Bearer '+token} if auth else {}
@@ -35,6 +36,49 @@ class TestCompanion(unittest.TestCase):
                     try: req('/api/status');break
                     except OSError: time.sleep(.05)
                 self.assertIsNone(req('/api/status')['snapshot'])
+                from update_control import VERSION
+                page=urllib.request.urlopen(base+'/',timeout=2).read().decode('utf-8')
+                self.assertIn('id="companionFooterVersion">'+VERSION+'</span>',page)
+                self.assertNotIn('{{COMPANION_VERSION}}',page)
+                self.assertEqual(req('/api/update/status')['version'],VERSION)
+                for path,body in [('/api/update/status',None),('/api/update/check',{}),('/api/update/github-install',{}),('/api/update/install',{'archive':'not a zip'})]:
+                    with self.assertRaises(urllib.error.HTTPError) as denied: req(path,body,auth=False)
+                    self.assertEqual(denied.exception.code,401)
+                with self.assertRaises(urllib.error.HTTPError) as invalid_update: req('/api/update/install',{'archive':'not a zip'})
+                self.assertEqual(invalid_update.exception.code,400)
+                self.assertEqual(req('/api/worker/status')['state'],'no-queue')
+                self.assertFalse(req('/api/worker/status')['credentialsPresent'])
+                self.assertIsNone(req('/api/worker/diagnostic')['lastAccount'])
+                self.assertEqual(req('/api/processing/import-status')['state'],'idle')
+                pack=dict(schema=1,kind='xflushx-pi-processing',token='synthetic-background-import-0001',viewer='99',cache=[dict(userId='1',handle='fixture',status='known',label='India',connectedVia='Web',checkedAt=1)],profiles=[],followers=[],exceptions=[],seeds=[],tasks=[],relations=[],recipes={})
+                accepted=req('/api/processing/setup',pack);self.assertIn(accepted['state'],('running','complete'))
+                for _ in range(100):
+                    state=req('/api/processing/import-status')
+                    if state['state']!='running': break
+                    time.sleep(.02)
+                self.assertEqual(state['state'],'complete');self.assertEqual(state['result']['cacheTotal'],1)
+                for path,body in [('/api/worker/status',None),('/api/worker/command',{'action':'start'}),('/api/worker/queue',{'schema':1})]:
+                    with self.assertRaises(urllib.error.HTTPError) as denied: req(path,body,auth=False)
+                    self.assertEqual(denied.exception.code,401)
+                with self.assertRaises(urllib.error.HTTPError) as invalid: req('/api/worker/queue',{'schema':1,'kind':'wrong'})
+                self.assertEqual(invalid.exception.code,400)
+                with self.assertRaises(urllib.error.HTTPError) as invalid: req('/api/worker/command',{'action':'start'})
+                self.assertEqual(invalid.exception.code,409)
+                self.assertEqual(req('/api/worker/reviews')['reviews'],[])
+                if os.environ.get('XFLUSHX_TEST_NODE') or shutil.which('node'):
+                    queue=dict(schema=1,kind='xflushx-location-work',batchId='synthetic-http-batch-0001',viewer='99',createdAt=1,notBefore=0,intervalMs=5000,jobs=[dict(userId='1',handle='fixture',enqueuedAt=1)])
+                    state=req('/api/worker/queue',queue)
+                    self.assertEqual(state['state'],'ready')
+                    self.assertEqual(state['total'],1)
+                    with self.assertRaises(urllib.error.HTTPError) as missing: req('/api/worker/command',{'action':'start'})
+                    self.assertEqual(missing.exception.code,503)
+                    req('/api/worker/command',{'action':'pause'})
+                    self.assertEqual(req('/api/worker/status')['state'],'paused')
+                    result=req('/api/worker/results')
+                    self.assertEqual(result['batchId'],queue['batchId'])
+                    self.assertEqual(result['records'],[])
+                    self.assertNotIn('credentials',result)
+
                 with self.assertRaises(urllib.error.HTTPError) as err: req('/api/status',auth=False)
                 self.assertEqual(err.exception.code,401)
                 self.assertTrue(req('/api/inbox',{'url':'https://x.com/foo/status/12?s=1'})['added'])

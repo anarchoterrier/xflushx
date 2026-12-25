@@ -1,0 +1,7 @@
+// Keep Chrome's saved rules readable while the Pi owns rule edits and account actions.
+(async()=>{
+ const state=(await chrome.storage.local.get('executionMode')).executionMode;if(state?.mode!=='hybrid')return;
+ const banner=document.createElement('section');banner.className='panel';const text=document.createElement('p'),link=document.createElement('a'),modes=document.createElement('a');text.textContent='Pi companion mode · Rules and account actions are managed on the Pi. This extension submits new accounts and displays synchronized cached data.';link.textContent='Open Pi dashboard';link.href=state.origin;link.target='_blank';link.rel='noopener noreferrer';modes.textContent='Change execution mode';modes.href='companion.html';banner.append(text,link,document.createTextNode(' · '),modes);document.querySelector('main')?.prepend(banner);
+ const lock=()=>{for(const node of document.querySelectorAll('#rulesPanel input[type="checkbox"],#geography input,#enabled,#matchConnectedVia,#missingLocationAction,#muteLocationWarning,#syncMutes,#checkMuteLocations,#resume,#retryLookups,#forget,#clearCache,#saveQuery,#unmapped button,#mappingList button')){node.disabled=true;node.title='Managed on your Pi dashboard';}};
+ lock();let pending=false;new MutationObserver(()=>{if(pending)return;pending=true;setTimeout(()=>{pending=false;lock();},100);}).observe(document.querySelector('main'),{subtree:true,childList:true});
+})();

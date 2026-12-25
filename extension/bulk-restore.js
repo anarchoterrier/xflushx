@@ -17,6 +17,7 @@ async function bulkRestoreCommand(message){
  await chrome.alarms.create('xflushx-bulk-restore',{periodInMinutes:0.5});scheduleLocationWake(Date.now()+1000);return {ok:true};
 }
 async function drainBulkRestore(){
+ if((await chrome.storage.local.get('executionMode')).executionMode?.mode==='hybrid')return;
  await recoverRateLimit();
  const gate=await chrome.storage.local.get({pauseReason:'',nextRequestAt:0,rateLimitUntil:0});if(gate.pauseReason||Math.max(gate.nextRequestAt,gate.rateLimitUntil)>Date.now())return;
  if(typeof chrome.storage.local.getKeys==='function'){const keys=(await chrome.storage.local.getKeys()).filter(key=>key.startsWith('bulkRestore:')),defaults=Object.fromEntries(keys.map(key=>[key,null])),saved=await chrome.storage.local.get(defaults);if(!Object.values(saved).some(job=>job?.state==='running'&&job.pending?.length)){await chrome.alarms?.clear?.('xflushx-bulk-restore');return;}}
@@ -29,5 +30,6 @@ async function drainBulkRestore(){
  }if(!job.pending.length)job.state='complete';job.updatedAt=Date.now();await chrome.storage.local.set({[key]:job});if(job.state==='running'&&job.pending.length){const latest=await chrome.storage.local.get(null);scheduleLocationWake(Math.max(Date.now()+1000,latest.nextRequestAt||0,latest.rateLimitUntil||0));}return;}
 }
 chrome.alarms?.onAlarm.addListener(a=>{if(a.name==='xflushx-bulk-restore')tail=tail.catch(()=>{}).then(drainBulkRestore).catch(()=>{});});
-async function restoreBulkRestoreAlarm(){const d=await chrome.storage.local.get(null);for(const [k,j]of Object.entries(d)){if(k.startsWith('bulkRestore:')&&j.state==='paused'&&j.pending?.length&&!j.unavailableRecoveryTried&&/HTTP 404.*mutes\/users\/destroy\.json/.test(j.error||'')){j.state='running';j.error='';j.unavailableRecoveryTried=true;await chrome.storage.local.set({[k]:j});}}if(Object.entries(d).some(([k,j])=>k.startsWith('bulkRestore:')&&j.state==='running'&&j.pending?.length))await chrome.alarms.create('xflushx-bulk-restore',{periodInMinutes:0.5});}
+async function restoreBulkRestoreAlarm(){
+ if((await chrome.storage.local.get('executionMode')).executionMode?.mode==='hybrid')return;const d=await chrome.storage.local.get(null);for(const [k,j]of Object.entries(d)){if(k.startsWith('bulkRestore:')&&j.state==='paused'&&j.pending?.length&&!j.unavailableRecoveryTried&&/HTTP 404.*mutes\/users\/destroy\.json/.test(j.error||'')){j.state='running';j.error='';j.unavailableRecoveryTried=true;await chrome.storage.local.set({[k]:j});}}if(Object.entries(d).some(([k,j])=>k.startsWith('bulkRestore:')&&j.state==='running'&&j.pending?.length))await chrome.alarms.create('xflushx-bulk-restore',{periodInMinutes:0.5});}
 chrome.runtime.onStartup?.addListener(restoreBulkRestoreAlarm);Promise.resolve().then(restoreBulkRestoreAlarm).catch(()=>{});

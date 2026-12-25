@@ -4,6 +4,8 @@ globalThis.X_API = (() => {
  const bearer='Bearer AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA';
  const defaultQuery='zUnx-DLN9dkwOkNhTLySjg';
  async function request(origin,path,csrf,body,options={}){
+  const execution=await globalThis.chrome?.storage?.local?.get?.('executionMode');
+  if(execution?.executionMode?.mode==='hybrid')throw Error('Processing belongs to your Pi companion. Use its dashboard for account actions.');
   await checkRateLimit();
   const response=await fetch(origin+path,{method:body?'POST':'GET',credentials:'include',redirect:'error',signal:AbortSignal.timeout(15000),headers:{authorization:bearer,'x-csrf-token':csrf,'x-twitter-auth-type':'OAuth2Session','x-twitter-active-user':'yes',...(body?{'content-type':'application/x-www-form-urlencoded'}:{})},...(body?{body:body.toString()}:{})});
   if(!response.ok){if(response.status===503){await scheduleServerBusy(response);const error=Error('X temporarily over capacity (HTTP 503); automatic retry scheduled.');error.serverBusy=true;throw error;}if(response.status===429){await scheduleRateLimit(response);if(options.locationLookup)await recordLocationRateLimit(response);const error=Error('X returned HTTP 429');error.pause=true;error.rateLimited=true;throw error;}const route=path.split('?')[0],operation=route.includes('/graphql/')?route.split('/').filter(Boolean).pop():route.replace(/^\/i\/api\/1\.1\//,'');const e=new Error(`X returned HTTP ${response.status} · ${operation}`);e.status=response.status;e.pause=[429,401,403,404].includes(response.status);throw e;}

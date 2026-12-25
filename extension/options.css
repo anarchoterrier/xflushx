@@ -59,3 +59,5 @@ button.dash-day{border:0;background:transparent;color:var(--text);padding:4px;mi
 
 .location-warning-settings{margin:20px 0;padding-top:16px;border-top:1px solid var(--line)}
 .date-mute-popup{position:fixed;z-index:10000;box-sizing:border-box;width:360px;max-width:calc(100vw - 24px);max-height:calc(100vh - 24px);overflow:auto;padding:18px;background:var(--surface);color:var(--text,#203044);border:1px solid var(--line);margin:0;border-radius:16px;box-shadow:0 12px 32px #142a4226;font:13px/1.4 system-ui,sans-serif}.date-mute-popup[hidden]{display:none}.date-mute-popup h3{margin:0;font-size:16px}.date-mute-total{margin:4px 0 16px;color:var(--sub)}.date-mute-row{margin-top:12px}.date-mute-caption{display:flex;justify-content:space-between;gap:12px;margin-bottom:4px}.date-mute-caption span{overflow-wrap:anywhere}.date-mute-track{height:7px;border-radius:6px;overflow:hidden;background:var(--bg)}.date-mute-track>div{height:100%;border-radius:6px;background:var(--red)}
+
+#executionError{padding:12px 14px;border:1px solid var(--red);border-radius:8px;background:var(--muted);color:var(--red);overflow-wrap:anywhere}#executionError[hidden]{display:none}

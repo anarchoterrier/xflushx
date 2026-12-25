@@ -1,3 +1,5 @@
+importScripts('pi-location-model.js','pi-location-worker.js','pi-processing-transfer.js');
+importScripts('hybrid-worker.js');
 importScripts('worker-storage.js');
 importScripts('update-checker.js','reply-discovery-model.js','reply-discovery-worker.js','reply-discovery-test-migration.js');
 importScripts('profile-stats.js','account-availability.js','rule-evaluation.js','post-screenshot-worker.js','geography.js','regions.js','rate-limit.js','location-pacing.js','lookup-throughput.js','api.js','mute-reconcile.js','mute-history.js','video-actions.js','baseline-model.js','baseline-worker.js','follower-enrichment.js','bulk-restore.js');
@@ -6,35 +8,42 @@ let tail=Promise.resolve(),lookupWorkQueued=false,queuedLookupContext;
 // Retire the completed maintenance job without deleting collected follower facts.
 async function retireFollowerMaintenance(){
  await chrome.alarms?.clear?.('xflushx-follower-backfill');
- const data=await chrome.storage.local.get(null),keys=Object.keys(data).filter(key=>key.startsWith('followerBackfill:')||key==='lastFollowerViewer');
+ const keys=(typeof chrome.storage.local.getKeys==='function'?await chrome.storage.local.getKeys():Object.keys(await chrome.storage.local.get(null))).filter(key=>key.startsWith('followerBackfill:')||key==='lastFollowerViewer');
  if(keys.length)await chrome.storage.local.remove(keys);
 }
 Promise.resolve().then(retireFollowerMaintenance).catch(()=>{});
 chrome.runtime.onMessage.addListener((message,sender,reply)=>{
- if(sender.url?.split('#')[0]===chrome.runtime.getURL?.('options.html')&&['start-reply-discovery','pause-reply-discovery','resume-reply-discovery','start-discovery-speed-trial','stop-discovery-speed-trial'].includes(message.type)){tail=tail.catch(()=>{}).then(()=>replyDiscoveryCommand(message)).then(reply,error=>reply({error:error.message}));return true;}
+ if(message.type==='execution-bootstrap'&&['https://x.com','https://twitter.com'].some(origin=>sender.url?.startsWith(origin+'/'))&&Number.isInteger(sender.tab?.id)){
+  bootstrapExecutionContent(sender).then(reply,error=>reply({error:error.message}));return true;
+ }
+ if(sender.url?.split('#')[0]===chrome.runtime.getURL?.('companion.html')&&['execution-status','execution-connect','execution-sync','execution-return','execution-forget'].includes(message.type)){tail=tail.catch(()=>{}).then(()=>executionCommand(message)).then(reply,error=>reply({error:error.message}));return true;}
+ if(sender.url?.split('#')[0]===chrome.runtime.getURL?.('companion.html')&&['pi-processing-export','pi-processing-import','pi-processing-release'].includes(message.type)){tail=tail.catch(()=>{}).then(()=>piProcessingCommand(message)).then(reply,error=>reply({error:error.message}));return true;}
+ if(sender.url?.split('#')[0]===chrome.runtime.getURL?.('companion.html')&&['pi-location-status','pi-location-export','pi-location-import','pi-location-release'].includes(message.type)){tail=tail.catch(()=>{}).then(()=>piLocationCommand(message)).then(reply,error=>reply({error:error.message}));return true;}
 
- if(sender.url?.split('#')[0]===chrome.runtime.getURL?.('options.html')&&['preview-bulk-restore','start-bulk-restore','stop-bulk-restore','resume-bulk-restore'].includes(message.type)){tail=tail.catch(()=>{}).then(()=>bulkRestoreCommand(message)).then(reply,error=>reply({error:error.message}));return true;}
+ if(sender.url?.split('#')[0]===chrome.runtime.getURL?.('options.html')&&['start-reply-discovery','pause-reply-discovery','resume-reply-discovery','start-discovery-speed-trial','stop-discovery-speed-trial'].includes(message.type)){tail=tail.catch(()=>{}).then(()=>chromeModeOnly(replyDiscoveryCommand,message)).then(reply,error=>reply({error:error.message}));return true;}
+
+ if(sender.url?.split('#')[0]===chrome.runtime.getURL?.('options.html')&&['preview-bulk-restore','start-bulk-restore','stop-bulk-restore','resume-bulk-restore'].includes(message.type)){tail=tail.catch(()=>{}).then(()=>chromeModeOnly(bulkRestoreCommand,message)).then(reply,error=>reply({error:error.message}));return true;}
  if(sender.url?.split('#')[0]===chrome.runtime.getURL?.('options.html')&&message.type==='sync-mutes'){
 
-  tail=tail.then(()=>syncMutePage(message)).then(reply,error=>reply({error:error.message}));return true;
+  tail=tail.then(()=>chromeModeOnly(syncMutePage,message)).then(reply,error=>reply({error:error.message}));return true;
  }
  if(sender.url?.split('#')[0]===chrome.runtime.getURL?.('options.html')&&message.type==='start-mute-locations'){
-  tail=tail.then(()=>startMuteLocations(message)).then(reply,error=>reply({error:error.message}));return true;
+  tail=tail.then(()=>chromeModeOnly(startMuteLocations,message)).then(reply,error=>reply({error:error.message}));return true;
  }
  if(sender.url?.split('#')[0]===chrome.runtime.getURL?.('options.html')&&['protect-unmute','remove-protection'].includes(message.type)){
-  tail=tail.then(()=>protectUnmute(message)).then(reply,error=>reply({error:error.message}));return true;
+  tail=tail.then(()=>chromeModeOnly(protectUnmute,message)).then(reply,error=>reply({error:error.message}));return true;
  }
  if(sender.url?.split('#')[0]===chrome.runtime.getURL?.('options.html')&&message.type==='recheck-cached-account'){
-  tail=tail.then(()=>recheckCachedAccount(message)).then(reply,error=>reply({error:error.message}));return true;
+  tail=tail.then(()=>chromeModeOnly(recheckCachedAccount,message)).then(reply,error=>reply({error:error.message}));return true;
  }
  if(sender.url?.split('#')[0]===chrome.runtime.getURL?.('options.html')&&message.type==='export-location-baseline'){
   tail=tail.then(async()=>{const sessions=await Promise.all(['https://x.com','https://twitter.com'].map(readSession));return {baseline:exportLocationBaseline(await chrome.storage.local.get(null),sessions.map(s=>s.viewer).filter(Boolean))};}).then(reply,error=>reply({error:error.message}));return true;
  }
  if(sender.url?.split('#')[0]===chrome.runtime.getURL?.('options.html')&&message.type==='retry-failed-lookups'){
-  tail=tail.then(()=>retryFailedLookups(message)).then(reply,error=>reply({error:error.message}));return true;
+  tail=tail.then(()=>chromeModeOnly(retryFailedLookups,message)).then(reply,error=>reply({error:error.message}));return true;
  }
  if(sender.url?.split('#')[0]===chrome.runtime.getURL?.('options.html')&&message.type==='refresh-follower-count'){
-  tail=tail.catch(()=>{}).then(()=>refreshAccountFollowers(message)).then(reply,error=>reply({error:error.message}));return true;
+  tail=tail.catch(()=>{}).then(()=>chromeModeOnly(refreshAccountFollowers,message)).then(reply,error=>reply({error:error.message}));return true;
  }
  let origin;try{origin=new URL(sender.url).origin;}catch{return;}
  if(!['https://x.com','https://twitter.com'].includes(origin))return;
@@ -105,19 +114,21 @@ async function photoAction(message){
  return {base64:btoa(binary)};
 }
 async function processEncounter(message,origin){
+ if((await chrome.storage.local.get('executionMode')).executionMode?.mode==='hybrid')return {disabled:true,ownedByPi:true};
  const {handle,userId}=message;
  const {csrf,viewer}=await readSession(origin);
  if(!/^[a-zA-Z0-9_]{1,15}$/.test(handle||'')||typeof userId!=='string'||!/^\d{1,25}$/.test(userId)||!/^\d+$/.test(viewer||'')||typeof csrf!=='string'||!csrf)return {skipped:true};
  if((await chrome.storage.local.get('allow:'+viewer+':'+userId))['allow:'+viewer+':'+userId])return {protected:true};
  await checkRateLimit().catch(()=>{});
  await migrateCache();
- let settings=await chrome.storage.local.get({enabled:false,rules:[],pauseReason:'',nextRequestAt:0,locationNextRequestAt:0,queryId:X_API.defaultQuery});
+ let settings=await chrome.storage.local.get({enabled:false,rules:[],pauseReason:'',nextRequestAt:0,locationNextRequestAt:0,piLocationOwner:null,queryId:X_API.defaultQuery});
  if(!settings.enabled)return {disabled:true};
  const name=handle.toLowerCase(),key='accountId:'+userId;
  let record=(await chrome.storage.local.get(key))[key];
  const lookupJob=(await chrome.storage.local.get('pendingAccount:'+viewer+':'+userId))['pendingAccount:'+viewer+':'+userId];
  const retryLookup=record?.status==='failed'&&lookupJob?.retryLookupAt>(record.checkedAt||0);
  if(!record||retryLookup){
+  if(settings.piLocationOwner)return {paused:'Location lookups are assigned to the Pi. Import results or stop the Pi and return lookups to Chrome.'};
   if(settings.pauseReason)return {paused:settings.pauseReason};
   if(Date.now()<Math.max(settings.nextRequestAt,settings.locationNextRequestAt||0))return {retryAfter:Math.max(settings.nextRequestAt,settings.locationNextRequestAt||0)-Date.now()};
   record={userId,handle:name,status:'interrupted',label:'',checkedAt:Math.max(Date.now(),lookupJob?.retryLookupAt||0),error:'Lookup did not finish. Clear this entry to retry.'};
@@ -187,6 +198,7 @@ function scheduleBadge(){
 }
 async function updateReviewBadge(){
  if(!chrome.action?.setBadgeText)return;
+ if((await chrome.storage.local.get('executionMode')).executionMode?.mode==='hybrid'){await chrome.action.setBadgeText({text:''});await chrome.action.setTitle({title:'xflushx — Pi companion mode'});return;}
  const data=await chrome.storage.local.get(null);
  // Use a separate matching context: never mutate the lookup worker's model
  // while it is applying rules to an in-flight encounter.
@@ -241,6 +253,7 @@ async function readAccountEvaluationState(viewer,userId){
 }
 // Persist pending work independently of lookup results and the visible tab.
 async function queuedEncounter(message,origin,fromDrain=false,queueOnly=false){
+ const remote=await hybridEncounter(message,origin);if(remote)return remote;
  const {viewer}=await readSession(origin),{userId,handle}=message;
  if(!/^\d{1,25}$/.test(userId||'')||typeof userId!=='string'||!/^[A-Za-z0-9_]{1,15}$/.test(handle||'')||!viewer)return {skipped:true};
  if(!(await chrome.storage.local.get({enabled:false})).enabled)return {disabled:true};
@@ -289,6 +302,7 @@ async function drainAccountQueue(){
  for(const [,job]of pending){
   if(!['https://x.com','https://twitter.com'].includes(job.origin))continue;
   const record=data['accountId:'+job.userId],needsLookup=!record||record.status==='failed'&&job.retryLookupAt>(record.checkedAt||0),deadline=needsLookup?data.locationNextRequestAt||0:data.muteNextRequestAt||0;
+  if(needsLookup&&data.piLocationOwner)continue;
   if(deadline>Date.now()){earliest=Math.min(earliest,deadline);continue;}
   if(!sessions.has(job.origin))sessions.set(job.origin,await readSession(job.origin));const session=sessions.get(job.origin);if(session.viewer!==job.viewer||!session.csrf)continue;
   await queuedEncounter(job,job.origin,true);return true;
@@ -296,6 +310,7 @@ async function drainAccountQueue(){
  if(Number.isFinite(earliest))scheduleLocationWake(earliest);
 }
 async function restoreAccountQueue(){
+ if((await chrome.storage.local.get('executionMode')).executionMode?.mode==='hybrid')return;
  const data=await chrome.storage.local.get(null);
  await settleCachedAccountQueue(data);
  if(Object.keys(data).some(k=>k.startsWith('pendingAccount:')))await ensureAccountQueueAlarm();
@@ -375,9 +390,10 @@ function queueLookupWork(context={}){
  tail=tail.catch(()=>{}).then(()=>{const next=queuedLookupContext;lookupWorkQueued=false;queuedLookupContext=undefined;return runLookupWork(next);}).catch(()=>{});return tail;
 }
 async function runLookupWork(context={}){
+ if((await chrome.storage.local.get('executionMode')).executionMode?.mode==='hybrid'){await hybridSync();return;}
  const startedAt=Date.now(),phases={},before=await chrome.storage.local.get({locationNextRequestAt:0,nextRequestAt:0,locationPacing:null});
  const phase=async(name,fn)=>{const at=Date.now();try{return await fn();}finally{phases[name]=Date.now()-at;}};
- try{await phase('restoration',drainBulkRestore);const accountWorked=await phase('accountQueue',drainAccountQueue),data=await chrome.storage.local.get({lastAuxiliaryKind:'',prioritizeAccountQueue:false});
+ try{await phase('transferredUnmutes',drainTransferredUnmutes);await phase('restoration',drainBulkRestore);const accountWorked=await phase('accountQueue',drainAccountQueue),data=await chrome.storage.local.get({lastAuxiliaryKind:'',prioritizeAccountQueue:false});
  if(data.prioritizeAccountQueue&&accountWorked){phases.discovery=0;phases.followers=0;phases.muteEnrichment=0;await phase('schedule',schedulePriorityRecheck);}
  else{if(data.lastAuxiliaryKind==='discovery'){await phase('followers',drainFollowerEnrichment);await phase('discovery',drainReplyDiscovery);}else{await phase('discovery',drainReplyDiscovery);await phase('followers',drainFollowerEnrichment);}
  await phase('muteEnrichment',enrichOneMute);await phase('schedule',scheduleNextLookupWork);}}
@@ -393,8 +409,8 @@ async function schedulePriorityRecheck(){
 async function scheduleNextLookupWork(){
  const data=await readWorkerQueueState('schedule');if(!data.enabled||data.pauseReason)return;
  const now=Date.now(),shared=Math.max(now,data.nextRequestAt||0,data.rateLimitUntil||0),deadlines=[];
- for(const [,job]of orderedAccountQueue(data)){const record=data['accountId:'+job.userId],lookup=!record||record.status==='failed'&&job.retryLookupAt>(record.checkedAt||0);deadlines.push(Math.max(shared,lookup?data.locationNextRequestAt||0:data.muteNextRequestAt||0));}
- if(!data.followerEnrichmentPause)for(const [key,job]of Object.entries(data))if(key.startsWith('pendingFollower:'))deadlines.push(Math.max(shared,data.followerNextRequestAt||0,job.nextAt||0,job.state==='running'?job.leaseUntil||0:0));
- for(const [key,job]of Object.entries(data))if(key.startsWith('replyDiscovery:')&&job.state==='running')for(const [taskKey,task]of Object.entries(data))if(taskKey.startsWith('replyDiscoveryTask:'+job.viewer+':'+job.token+':')&&task.state==='pending'&&data['replyDiscoveryQuery:'+task.operation]){const pace=data['replyDiscoveryPacing:'+job.viewer+':'+task.operation],quota=data['replyDiscoveryQuota:'+job.viewer+':'+task.operation]||data['replyDiscoveryQuota:'+task.operation];deadlines.push(Math.max(shared,pace?.nextAt||0,quota?.remaining===0?quota.reset||0:0));}
+ for(const [key,job]of Object.entries(data)){if(!key.startsWith('pendingAccount:'))continue;const record=data['accountId:'+job.userId],lookup=!record||record.status==='failed'&&job.retryLookupAt>(record.checkedAt||0);if(lookup&&data.piLocationOwner)continue;deadlines.push(Math.max(shared,lookup?data.locationNextRequestAt||0:data.muteNextRequestAt||0));}
+ if(!data.piProcessingOwner&&!data.followerEnrichmentPause)for(const [key,job]of Object.entries(data))if(key.startsWith('pendingFollower:'))deadlines.push(Math.max(shared,data.followerNextRequestAt||0,job.nextAt||0,job.state==='running'?job.leaseUntil||0:0));
+ for(const [key,job]of Object.entries(data))if(!data.piProcessingOwner&&key.startsWith('replyDiscovery:')&&job.state==='running')for(const [taskKey,task]of Object.entries(data))if(taskKey.startsWith('replyDiscoveryTask:'+job.viewer+':'+job.token+':')&&task.state==='pending'&&data['replyDiscoveryQuery:'+task.operation]){const pace=data['replyDiscoveryPacing:'+job.viewer+':'+task.operation],quota=data['replyDiscoveryQuota:'+job.viewer+':'+task.operation]||data['replyDiscoveryQuota:'+task.operation];deadlines.push(Math.max(shared,pace?.nextAt||0,quota?.remaining===0?quota.reset||0:0));}
  if(deadlines.length){const soonest=deadlines.reduce((best,at)=>Math.min(best,at),Infinity);scheduleLocationWake(Math.max(now+(soonest>now?1000:5000),soonest));}
 }

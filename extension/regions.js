@@ -73,3 +73,9 @@ globalThis.locationTagPair=(record,model=LOCATIONS)=>{
  const via=!valid?'XX':!source?'--':/^web$/i.test(source)?'WEB':locationTagCode(connectedLocation(source),model);
  return {based,via,text:based+' / '+via,red:[based,via].some(code=>code==='XX'||code==='--')||(via!=='WEB'&&based!==via)};
 };
+
+// Scheduling only: a source's location never substitutes for a reply author's lookup.
+globalThis.explicitLocationSourcePriority=function(data,record,configuredModel){
+ if(!record)return 0;const model=configuredModel||createLocationModel();if(!configuredModel)model.configure(data);
+ return Number(recordLocations(record).some(field=>(field.field!=='Connected via'||data.matchConnectedVia!==false)&&(data.rules||[]).some(rule=>{const actual=model.resolve(field.label),target=model.resolve(rule.label);return actual&&target&&(actual.id===target.id||rule.includeCountries&&model.descendants(target.id).some(node=>node.id===actual.id));})));
+};

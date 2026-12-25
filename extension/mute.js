@@ -1,5 +1,5 @@
 (() => {
- const identities=new Map(),encountered=new Map(),queue=[],queued=new Set(),detections=new Map(),delivery=new Map();let running=false,enabled=false,discoverBrowse=false;
+ const identities=new Map(),encountered=new Map(),queue=[],queued=new Set(),detections=new Map(),delivery=new Map();let running=false,enabled=false,discoverBrowse=false,hybrid=false;
  let scanScheduled=false,stopped=false,scanTimer,pumpTimer;
  function invalidContext(error){return /Extension context invalidated/i.test(String(error?.message||error));}
  function stopInvalidated(){if(stopped)return;stopped=true;enabled=false;queue.length=0;queued.clear();detections.clear();if(typeof clearInterval==='function'){clearInterval(scanTimer);clearInterval(pumpTimer);}observer.disconnect?.();
@@ -75,12 +75,12 @@
    else{deliveryState(userId,'retrying',result?.error||result?.paused||(result?.disabled?'Automatic muting is off':result?.retryAfter?'Waiting for a processing slot':'No durable acknowledgement from background worker'));enqueue(userId,detection);}
   }catch(error){deliveryState(userId,'retrying',error?.message||String(error));enqueue(userId,detection);}finally{running=false;}
  }
- try{chrome.storage.local.get({enabled:false,discoverBrowse:false},s=>{if(stopped)return;enabled=s.enabled;discoverBrowse=s.discoverBrowse===true;scan();});}catch(error){if(invalidContext(error))stopInvalidated();else throw error;}
+ try{chrome.storage.local.get({enabled:false,discoverBrowse:false,executionMode:null},s=>{if(stopped)return;hybrid=s.executionMode?.mode==='hybrid';enabled=hybrid||s.enabled;discoverBrowse=hybrid||s.discoverBrowse===true;scan();});}catch(error){if(invalidContext(error))stopInvalidated();else throw error;}
  try{chrome.storage.onChanged.addListener((changes,area)=>{
   if(stopped||area!=='local')return;
-  if(changes.enabled)enabled=changes.enabled.newValue===true;
+  if(changes.enabled&&!hybrid)enabled=changes.enabled.newValue===true;
   if(changes.discoverBrowse)discoverBrowse=changes.discoverBrowse.newValue===true;
-  if(changes.rules||changes.enabled||changes.cacheResetAt||changes.locationAliases||changes.locationCustom||changes.muteLocationWarning||changes.missingLocationAction||changes.matchConnectedVia)for(const userId of encountered.keys())enqueue(userId,{kind:'reprocess',source:'settings-change'});
+  if(!hybrid&&(changes.rules||changes.enabled||changes.cacheResetAt||changes.locationAliases||changes.locationCustom||changes.muteLocationWarning||changes.missingLocationAction||changes.matchConnectedVia))for(const userId of encountered.keys())enqueue(userId,{kind:'reprocess',source:'settings-change'});
   scan();
  });}catch(error){if(invalidContext(error))stopInvalidated();else throw error;}
  if(!stopped){scanTimer=setInterval(scan,1500);pumpTimer=setInterval(pump,2000);}

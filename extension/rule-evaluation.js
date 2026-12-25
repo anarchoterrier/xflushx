@@ -10,7 +10,8 @@ function explicitEvaluationRetry(data,viewer,id,job,stamp){
  return !!(job?.recheckAt>(stamp?.recheckAt||0)&&job.recheckAt>(mute?.time||0)||job?.retryLookupAt>Math.max(stamp?.retryLookupAt||0,record?.checkedAt||0)||mute&&['failed','interrupted'].includes(mute.status)&&data.retryFailedMutesAt>(stamp?.retryFailedMutesAt||0)&&data.retryFailedMutesAt>(mute.time||0));
 }
 function evaluationIsCurrent(data,viewer,id,job,policy){if(['rate-limited','server-busy'].includes(data['accountId:'+id]?.status))return false;const stamp=data['ruleEvaluation:'+viewer+':'+id];return !!stamp&&stamp.policyVersion===policy.version&&stamp.policyToken===policy.token&&stamp.facts===evaluationFacts(data,viewer,id)&&!explicitEvaluationRetry(data,viewer,id,job,stamp);}
-async function rememberEvaluation(data,viewer,id,policy,outcome){const key='ruleEvaluation:'+viewer+':'+id,stamp={policyVersion:policy.version,policyToken:policy.token,facts:evaluationFacts(data,viewer,id),outcome,evaluatedAt:Date.now(),retryFailedMutesAt:data.retryFailedMutesAt||0,recheckAt:data['pendingAccount:'+viewer+':'+id]?.recheckAt||0,retryLookupAt:data['pendingAccount:'+viewer+':'+id]?.retryLookupAt||0};await chrome.storage.local.set({[key]:stamp});data[key]=stamp;}
+function evaluationStamp(data,viewer,id,policy,outcome){return {policyVersion:policy.version,policyToken:policy.token,facts:evaluationFacts(data,viewer,id),outcome,evaluatedAt:Date.now(),retryFailedMutesAt:data.retryFailedMutesAt||0,recheckAt:data['pendingAccount:'+viewer+':'+id]?.recheckAt||0,retryLookupAt:data['pendingAccount:'+viewer+':'+id]?.retryLookupAt||0};}
+async function rememberEvaluation(data,viewer,id,policy,outcome){const key='ruleEvaluation:'+viewer+':'+id,stamp=evaluationStamp(data,viewer,id,policy,outcome);await chrome.storage.local.set({[key]:stamp});data[key]=stamp;}
 function localCachedDecision(data,viewer,id,job,configuredModel){
  if(data['allow:'+viewer+':'+id])return 'Always allowed';
  const record=data['accountId:'+id];if(!record)return null;
@@ -28,10 +29,11 @@ function localCachedDecision(data,viewer,id,job,configuredModel){
  return null;
 }
 async function settleCachedAccountQueue(data){
- const policy=await evaluationPolicy(data),model=createLocationModel();model.configure(data);let removed=0;
+ const policy=await evaluationPolicy(data),model=createLocationModel();model.configure(data);let removed=0,updates={},keys=[];
+ async function flush(){if(!keys.length)return;if(Object.keys(updates).length)await chrome.storage.local.set(updates);await chrome.storage.local.remove(keys);Object.assign(data,updates);for(const key of keys)delete data[key];removed+=keys.length;updates={};keys=[];}
  for(const [key,job]of Object.entries(data)){if(!key.startsWith('pendingAccount:')||!job?.viewer||!job.userId)continue;
   const current=evaluationIsCurrent(data,job.viewer,job.userId,job,policy),decision=current?null:localCachedDecision(data,job.viewer,job.userId,job,model);
-  if(current||decision){if(!current)await rememberEvaluation(data,job.viewer,job.userId,policy,decision);await chrome.storage.local.remove(key);delete data[key];removed++;}
+  if(current||decision){if(!current)updates['ruleEvaluation:'+job.viewer+':'+job.userId]=evaluationStamp(data,job.viewer,job.userId,policy,decision);keys.push(key);if(keys.length>=100)await flush();}
  }
- return removed;
+ await flush();return removed;
 }

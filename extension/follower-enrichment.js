@@ -18,7 +18,7 @@ async function applyFollowerLookupPacing(response){
 }
 async function drainFollowerEnrichment(){
  await recoverRateLimit();
- const gate=await chrome.storage.local.get({enabled:true,pauseReason:'',nextRequestAt:0,rateLimitUntil:0});if(!gate.enabled||gate.pauseReason||Math.max(gate.nextRequestAt,gate.rateLimitUntil)>Date.now())return;
+ const gate=await chrome.storage.local.get({piProcessingOwner:null,enabled:true,pauseReason:'',nextRequestAt:0,rateLimitUntil:0});if(gate.piProcessingOwner||!gate.enabled||gate.pauseReason||Math.max(gate.nextRequestAt,gate.rateLimitUntil)>Date.now())return;
  const data=await chrome.storage.local.get(null),jobs=Object.entries(data).filter(([k])=>k.startsWith('pendingFollower:')).sort(([,a],[,b])=>a.enqueuedAt-b.enqueuedAt);
  if(!jobs.length){await chrome.alarms?.clear?.('xflushx-follower-enrichment');return;}
  if(!data.enabled||data.pauseReason||data.followerEnrichmentPause||data.rateLimitUntil>Date.now()||data.nextRequestAt>Date.now()||data.followerNextRequestAt>Date.now())return;
@@ -42,7 +42,8 @@ async function drainFollowerEnrichment(){
   return;
  }
 }
-async function restoreFollowerEnrichment(){const data=await chrome.storage.local.get(null);if(Object.keys(data).some(k=>k.startsWith('pendingFollower:')))await ensureFollowerEnrichmentAlarm();}
+async function restoreFollowerEnrichment(){
+ if((await chrome.storage.local.get('executionMode')).executionMode?.mode==='hybrid')return;const data=await chrome.storage.local.get(null);if(Object.keys(data).some(k=>k.startsWith('pendingFollower:')))await ensureFollowerEnrichmentAlarm();}
 chrome.alarms?.onAlarm.addListener(alarm=>{if(alarm.name==='xflushx-follower-enrichment')runLocationWake();});
 chrome.runtime.onStartup?.addListener(restoreFollowerEnrichment);
 Promise.resolve().then(restoreFollowerEnrichment).catch(()=>{});

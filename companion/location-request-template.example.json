@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "origin": "https://api.x.com",
+  "prefix": "/graphql/",
+  "queryId": "DKYmDejxjofl1MTJnJgFfQ",
+  "variables": {
+    "__relay_internal__pv__xclientsfeaturesappviewerisloggedinrelayprovider": true
+  },
+  "headers": {
+    "content-type": "application/json",
+    "origin": "https://x.com",
+    "referer": "https://x.com",
+    "x-twitter-client-language": "en"
+  }
+}

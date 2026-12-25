@@ -6,3 +6,5 @@
 .setup-guide{grid-column:1/-1;text-align:center;margin-top:12px;color:inherit;font:600 12px system-ui;text-underline-offset:3px}
 
 .setup-guide:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:12px}.setup-guide a{color:inherit}.setup-guide button{width:auto;margin:0;padding:5px 9px;font-size:11px}
+
+.feature[hidden]{display:none!important}

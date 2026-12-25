@@ -16,3 +16,5 @@ chrome.storage.local.get('extensionUpdate').then(d=>{const v=d.extensionUpdate?.
 
 chrome.storage.local.get('setupGuideDismissed').then(d=>{document.getElementById('setupPrompt').hidden=!!d.setupGuideDismissed;});
 document.getElementById('dismissSetup').onclick=async()=>{try{await chrome.storage.local.set({setupGuideDismissed:true});document.getElementById('setupPrompt').hidden=true;}catch{document.getElementById('status').textContent='Could not dismiss. Please try again.';}};
+
+chrome.storage.local.get('executionMode').then(data=>{const state=data.executionMode;if(state?.mode!=='hybrid')return;for(const label of document.querySelectorAll('.feature'))label.hidden=true;const note=document.getElementById('status');note.textContent='Pi companion mode - '+(state.error?'Waiting to reconnect':'Automatic synchronization enabled');document.getElementById('open').textContent='Open Pi dashboard';document.getElementById('open').onclick=()=>chrome.tabs.create({url:state.origin});const link=document.createElement('a');link.textContent='Execution mode & sync status';link.href='companion.html';link.target='_blank';note.after(link);});

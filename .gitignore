@@ -14,3 +14,14 @@ chrome-profile/
 profile/
 *local-storage*.json
 *cookie*.json
+
+# Generated Python bytecode
+__pycache__/
+*.py[cod]
+
+# Operator-created standalone probe credentials
+xflushx-credentials*.json
+companion/credentials.json
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm

@@ -1,0 +1,8 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+(async()=>{
+ const data={enabled:true,lastMuteViewer:'99','accountId:1':{userId:'1',status:'known',label:'India'},'pendingAccount:99:2':{userId:'2'},'encounter:99:1':{firstSeen:1},'mute:99:1':{status:'muted'},'ruleEvaluation:99:1':{outcome:'muted'},'profileStats:1':{followersCount:1},'replyDiscoveryTask:99:old:1':{audit:'large irrelevant response'},'lookupScheduler':{recent:[]},auth_token:'never-copy'};
+ let requested;const store={getKeys:async()=>Object.keys(data),get:async keys=>{requested=keys;return Object.fromEntries(keys.map(k=>[k,data[k]]));}},c=vm.createContext({chrome:{storage:{local:store}}});vm.runInContext(fs.readFileSync('extension/view-storage.js','utf8'),c);
+ for(const view of ['dashboard','share','muted','companion']){const result=await c.readSettingsViewState(view);assert.ok(result['accountId:1']);assert.ok(result['mute:99:1']);assert.ok(!result.auth_token);assert.ok(!requested.some(k=>k.startsWith('replyDiscovery')));assert.ok(!result.lookupScheduler);if(view==='muted'){assert.ok(!result['pendingAccount:99:2']);assert.ok(!result['encounter:99:1']);assert.ok(result['profileStats:1']);}if(view==='share'||view==='companion')assert.ok(result['ruleEvaluation:99:1']);}
+ store.getKeys=undefined;store.get=async spec=>{assert.equal(spec,null);return data;};assert.equal(await c.readSettingsViewState('dashboard'),data,'older Chrome keeps functional fallback');
+ console.log('Settings views copy only their required record families, excluding discovery payloads, worker telemetry and unrelated secrets; older Chrome fallback remains.');
+})().catch(e=>{console.error(e);process.exitCode=1;});

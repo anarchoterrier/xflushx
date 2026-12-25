@@ -18,6 +18,7 @@
   return {handle:handle.toLowerCase(),userId};
  }
  function collectMetrics(item,bucket){
+  if(globalThis.xflushxLightweight)return;
   const identity=userIdentity(item),reference=referenceUserId(item.__id);
   const userId=identity?.userId||reference||(item.__typename==='User'&&typeof item.rest_id==='string'&&/^\d{1,25}$/.test(item.rest_id)?item.rest_id:null);
   if(!userId||item.rest_id&&item.rest_id!==userId||item.id_str&&item.id_str!==userId)return;

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "xflushx",
-  "version": "1.40.10",
+  "version": "1.41.2",
   "description": "Customize your X feed with location mute rules, account insights, ad and autoplay controls, clean links, and media tools.",
   "background": {
     "service_worker": "background.js"
@@ -19,65 +19,10 @@
     {
       "matches": [
         "https://x.com/*",
-        "https://*.x.com/*",
-        "https://twitter.com/*",
-        "https://*.twitter.com/*"
-      ],
-      "js": [
-        "clean-links.js",
-        "autoplay.js"
-      ],
-      "run_at": "document_start",
-      "world": "MAIN",
-      "all_frames": true
-    },
-    {
-      "matches": [
-        "https://x.com/*",
         "https://twitter.com/*"
       ],
       "js": [
-        "reply-discovery-model.js",
-        "geography.js",
-        "regions.js",
-        "quote-authors.js",
-        "mute.js",
-        "gif-encoder.js",
-        "gif-convert.js",
-        "menu-icons.js",
-        "image-menu.js",
-        "country-labels.js",
-        "hide-ads.js",
-        "post-screenshot-render.js",
-        "reply-discovery-menu.js",
-        "post-screenshot.js",
-        "follower-metrics.js",
-        "flag-data.js",
-        "flag-emoji.js"
-      ],
-      "run_at": "document_start"
-    },
-    {
-      "matches": [
-        "https://x.com/*",
-        "https://twitter.com/*"
-      ],
-      "js": [
-        "quote-authors.js",
-        "identity.js"
-      ],
-      "world": "MAIN",
-      "run_at": "document_start"
-    },
-    {
-      "matches": [
-        "https://x.com/*",
-        "https://*.x.com/*",
-        "https://twitter.com/*",
-        "https://*.twitter.com/*"
-      ],
-      "js": [
-        "features.js"
+        "content-mode.js"
       ],
       "run_at": "document_start",
       "all_frames": true
@@ -89,7 +34,8 @@
     "downloads",
     "clipboardWrite",
     "alarms",
-    "unlimitedStorage"
+    "unlimitedStorage",
+    "scripting"
   ],
   "options_page": "options.html",
   "action": {
@@ -118,5 +64,9 @@
     "32": "icons/feed-sieve-32.png",
     "48": "icons/feed-sieve-48.png",
     "128": "icons/feed-sieve-128.png"
-  }
+  },
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ]
 }

@@ -41,7 +41,7 @@ async function queueSharedBaseline(){
 }
 function scheduleSharedBaseline(){
  if(!chrome.runtime.getURL||!chrome.runtime.getManifest)return;
- tail=tail.catch(()=>{}).then(async()=>{try{await loadSharedBaseline();await queueSharedBaseline();}catch(error){await chrome.storage.local.set({baselineError:error.message});}});
+ tail=tail.catch(()=>{}).then(async()=>{if((await chrome.storage.local.get('executionMode')).executionMode?.mode==='hybrid')return;try{await loadSharedBaseline();await queueSharedBaseline();}catch(error){await chrome.storage.local.set({baselineError:error.message});}});
 }
 chrome.storage.onChanged?.addListener((changes,area)=>{if(area==='local'&&Object.keys(changes).some(k=>['rules','enabled','useSharedBaseline','locationAliases','locationCustom','matchConnectedVia','cacheResetAt'].includes(k)))scheduleSharedBaseline();});
 chrome.alarms?.onAlarm.addListener(alarm=>{if(alarm.name==='xflushx-baseline')scheduleSharedBaseline();});
